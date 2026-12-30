@@ -4,6 +4,7 @@ import MainLayout from './layouts/MainLayout.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import DocsPage from './pages/DocsPage.jsx'
 import QuizzesPage from './pages/QuizzesPage.jsx'
+import ProgressPage from './pages/ProgressPage.jsx'
 import ComingSoonPage from './pages/ComingSoonPage.jsx'
 import { useProgress } from './hooks/useProgress.js'
 
@@ -19,6 +20,7 @@ export default function App() {
     aiQuizzes,
     saveAiQuiz,
     deleteAiQuiz,
+    resetProgress,
   } = useProgress()
 
   return (
@@ -61,15 +63,12 @@ export default function App() {
         <Route
           path="/progress"
           element={
-            <ComingSoonPage
-              milestoneLabel="Upcoming Milestone · Step 4"
-              title="Progress Dashboard"
-              description="Track completed topics, module-by-module reading progress, and quiz performance using browser localStorage."
-              highlights={[
-                'Overall completion percentage across all 9 modules',
-                'Quiz score history and accuracy breakdown',
-                'Reset or export learning progress anytime',
-              ]}
+            <ProgressPage
+              completedPaths={completedPaths}
+              quizAttempts={quizAttempts}
+              aiQuizzes={aiQuizzes}
+              onToggleCompleted={toggleCompleted}
+              onResetProgress={resetProgress}
             />
           }
         />

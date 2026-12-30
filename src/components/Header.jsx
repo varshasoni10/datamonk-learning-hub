@@ -32,7 +32,7 @@ export default function Header({ title, searchQuery, onSearchChange, onMenuClick
         </label>
 
         <span className="hidden rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200/70 md:inline-flex">
-          v0.4 · AI Quizzes
+          v1.0 · Complete
         </span>
       </div>
     </header>

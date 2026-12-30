@@ -84,6 +84,11 @@ export function useProgress() {
     setAiQuizzes((prev) => prev.filter((q) => q.id !== quizId))
   }, [])
 
+  const resetProgress = useCallback(() => {
+    setCompletedPaths([])
+    setQuizAttempts([])
+  }, [])
+
   return {
     completedPaths,
     isCompleted,
@@ -93,5 +98,6 @@ export function useProgress() {
     aiQuizzes,
     saveAiQuiz,
     deleteAiQuiz,
+    resetProgress,
   }
 }
