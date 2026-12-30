@@ -94,11 +94,11 @@ export const LEARNING_MODULES = [
   },
   {
     id: '05_iot',
-    number: '05b',
+    number: '06',
     title: 'Internet of Things (IoT)',
     category: 'Engineering',
     description:
-      'Introductory overview and course outline for building connected systems and edge workflows. (Shared 05_ prefix in source repo.)',
+      'Introductory overview and course outline for building connected systems and edge workflows.',
     repoPath: 'curriculum2/05_iot',
     docCount: 2,
     completedCount: 0,
@@ -136,7 +136,7 @@ export const LEARNING_MODULES = [
   },
   {
     id: '99_career_services',
-    number: '99',
+    number: '09',
     title: 'Career Services',
     category: 'Career',
     description:
