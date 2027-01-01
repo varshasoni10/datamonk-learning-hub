@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ExternalLink, Loader2 } from 'lucide-react'
 import { CURRICULUM_DOCS, getDocsByModule } from '../data/curriculumCatalog.js'
 import { LEARNING_MODULES } from '../data/curriculumData.js'
 import {
@@ -7,13 +8,11 @@ import {
   loadAiSettings,
   saveAiSettings,
 } from '../services/aiQuizService.js'
-import { ExternalLinkIcon } from './Icons.jsx'
 
 const QUESTION_COUNTS = [5, 10, 15, 20]
 const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced']
 
-// Interactive panel that connects to Google Gemini or any OpenAI-compatible API
-// to generate custom MCQ quizzes directly from any curriculum2 Markdown lesson.
+// GitBook-styled quiz builder preserving full Gemini & OpenAI-compatible integration.
 export default function AiQuizGenerator({
   initialModuleId = '01_foundation',
   initialFilePath = '',
@@ -40,7 +39,6 @@ export default function AiQuizGenerator({
     return moduleDocs[0]?.path || ''
   })
 
-  // Keep selected lesson synced when switching modules
   useEffect(() => {
     if (initialFilePath && moduleDocs.some((d) => d.path === initialFilePath)) {
       setDocPath(initialFilePath)
@@ -79,12 +77,11 @@ export default function AiQuizGenerator({
 
     if (!settings.apiKey.trim()) {
       setShowKeyConfig(true)
-      setError('Add your Gemini or OpenAI API key below to generate custom AI quizzes.')
+      setError('Add a Gemini or OpenAI-compatible API key below first.')
       return
     }
-
     if (!selectedDoc) {
-      setError('Please select a lesson first.')
+      setError('Select a chapter first.')
       return
     }
 
@@ -103,11 +100,10 @@ export default function AiQuizGenerator({
         customFocus,
         onStatus: setStatusMessage,
       })
-
       setStatusMessage('')
       onQuizGenerated(generatedQuiz)
     } catch (err) {
-      setError(err.message || 'Failed to generate quiz. Please check your API key and try again.')
+      setError(err.message || 'Failed to generate quiz. Check your API key and retry.')
       setStatusMessage('')
     } finally {
       setLoading(false)
@@ -117,87 +113,78 @@ export default function AiQuizGenerator({
   const hasApiKey = Boolean(settings.apiKey.trim())
 
   return (
-    <section className="rounded-3xl border border-indigo-200/80 bg-white p-5 shadow-xs sm:p-7">
-      {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <section className="gb-card p-7 sm:p-8">
+      <div className="flex flex-col gap-3 border-b border-[#ECECE8] pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-100">
-            AI Quiz Generator
-          </span>
-          <h3 className="mt-2.5 text-xl font-semibold tracking-tight text-slate-900">
-            Generate Custom Quizzes from Any Lesson
+          <p className="eyebrow">Builder</p>
+          <h3 className="mt-1.5 text-[20px] font-semibold tracking-[-0.015em] text-[#111111]">
+            Generate questions from a chapter
           </h3>
-          <p className="mt-1 text-sm text-slate-600">
-            Reads the real Markdown lesson from GitHub and asks AI to generate fresh MCQs with explanations.
+          <p className="mt-1 text-[13.5px] text-[#525252]">
+            Reads the live Markdown guide and creates 5–20 grounded multiple-choice questions.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowKeyConfig((prev) => !prev)}
-          className={`inline-flex shrink-0 items-center justify-center rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+          className={`inline-flex h-8.5 shrink-0 items-center rounded-full px-3.5 text-[12px] font-medium transition ${
             hasApiKey
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-              : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+              ? 'bg-[#FDF2EC] text-[#D95D24]'
+              : 'bg-white text-[#111111] ring-1 ring-[#E5E5E0] hover:bg-[#F4F4F2]'
           }`}
         >
           {hasApiKey
-            ? `API Key Set (${settings.provider === 'gemini' ? 'Gemini' : 'OpenAI'})`
-            : 'Configure AI API Key'}
+            ? `Key set (${settings.provider === 'gemini' ? 'Gemini' : 'OpenAI'})`
+            : 'Configure API key'}
         </button>
       </div>
 
-      {/* Collapsible API Key & Provider Settings */}
       {showKeyConfig && (
-        <div className="mt-5 space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+        <div className="mt-5 space-y-3 rounded-xl border border-[#ECECE8] bg-white p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold text-slate-900">
-                AI Provider Configuration
-              </p>
-              <p className="text-[11px] text-slate-500">
-                Your API key is stored only in your browser’s <code>localStorage</code> and sent directly to the provider.
-              </p>
-            </div>
+            <p className="text-[12.5px] text-[#525252]">
+              Stored only in your browser&apos;s <code className="font-mono text-[11.5px]">localStorage</code>.
+            </p>
             <a
               href="https://aistudio.google.com/apikey"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+              className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#D95D24] hover:underline"
             >
-              Get Gemini API Key
-              <ExternalLinkIcon className="h-3.5 w-3.5" />
+              Get Gemini key
+              <ExternalLink className="h-3 w-3" />
             </a>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-700">Provider</span>
+              <span className="mb-1 block text-[12px] font-medium text-[#525252]">Provider</span>
               <select
                 value={settings.provider}
                 onChange={(e) => updateSetting('provider', e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-lg border border-[#E5E5E0] bg-white px-3 text-[13px] focus:border-[#111111] focus:outline-none"
               >
-                <option value="gemini">Google Gemini (Recommended)</option>
+                <option value="gemini">Google Gemini</option>
                 <option value="openai">OpenAI / Compatible (OpenAI, Groq, Ollama)</option>
               </select>
             </label>
 
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-700">API Key</span>
+              <span className="mb-1 block text-[12px] font-medium text-[#525252]">API key</span>
               <div className="flex gap-2">
                 <input
                   type="password"
                   value={settings.apiKey}
                   onChange={(e) => updateSetting('apiKey', e.target.value)}
                   placeholder={settings.provider === 'gemini' ? 'AIza...' : 'sk-...'}
-                  className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-[#E5E5E0] bg-white px-3 text-[13px] focus:border-[#111111] focus:outline-none"
                 />
                 {hasApiKey && (
                   <button
                     type="button"
                     onClick={handleClearKey}
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-700"
+                    className="h-9 rounded-full bg-[#F4F4F2] px-3 text-[12px] font-medium text-[#525252] hover:text-[#B91C1C]"
                   >
                     Clear
                   </button>
@@ -207,36 +194,33 @@ export default function AiQuizGenerator({
           </div>
 
           {settings.provider === 'gemini' ? (
-            <label className="block max-w-sm">
-              <span className="mb-1 block text-xs font-medium text-slate-700">Gemini Model</span>
+            <label className="block max-w-xs">
+              <span className="mb-1 block text-[12px] font-medium text-[#525252]">Model</span>
               <input
                 type="text"
                 value={settings.geminiModel}
                 onChange={(e) => updateSetting('geminiModel', e.target.value)}
-                placeholder="gemini-2.5-flash"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-lg border border-[#E5E5E0] bg-white px-3 font-mono text-[12px] focus:border-[#111111] focus:outline-none"
               />
             </label>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-slate-700">API Base URL</span>
+                <span className="mb-1 block text-[12px] font-medium text-[#525252]">Base URL</span>
                 <input
                   type="url"
                   value={settings.openaiBaseUrl}
                   onChange={(e) => updateSetting('openaiBaseUrl', e.target.value)}
-                  placeholder="https://api.openai.com/v1"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                  className="h-9 w-full rounded-lg border border-[#E5E5E0] bg-white px-3 font-mono text-[12px] focus:border-[#111111] focus:outline-none"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-slate-700">Model Name</span>
+                <span className="mb-1 block text-[12px] font-medium text-[#525252]">Model name</span>
                 <input
                   type="text"
                   value={settings.openaiModel}
                   onChange={(e) => updateSetting('openaiModel', e.target.value)}
-                  placeholder="gpt-4o-mini"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                  className="h-9 w-full rounded-lg border border-[#E5E5E0] bg-white px-3 font-mono text-[12px] focus:border-[#111111] focus:outline-none"
                 />
               </label>
             </div>
@@ -244,36 +228,31 @@ export default function AiQuizGenerator({
         </div>
       )}
 
-      {/* Quiz generation form */}
-      <form onSubmit={handleGenerate} className="mt-5 space-y-4">
+      <form onSubmit={handleGenerate} className="mt-6 space-y-5">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-              1. Choose Module
-            </span>
+            <span className="mb-1.5 block text-[12px] font-medium text-[#525252]">Module</span>
             <select
               value={moduleId}
               onChange={(e) => setModuleId(e.target.value)}
               disabled={loading}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="h-9.5 w-full rounded-lg border border-[#E5E5E0] bg-white px-3 text-[13.5px] focus:border-[#111111] focus:outline-none"
             >
               {LEARNING_MODULES.map((mod) => (
                 <option key={mod.id} value={mod.id}>
-                  Module {mod.number}: {mod.title} ({mod.docCount} docs)
+                  {mod.number} · {mod.title} ({mod.docCount})
                 </option>
               ))}
             </select>
           </label>
 
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-              2. Choose Lesson
-            </span>
+            <span className="mb-1.5 block text-[12px] font-medium text-[#525252]">Chapter</span>
             <select
               value={docPath}
               onChange={(e) => setDocPath(e.target.value)}
               disabled={loading}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="h-9.5 w-full rounded-lg border border-[#E5E5E0] bg-white px-3 text-[13.5px] focus:border-[#111111] focus:outline-none"
             >
               {moduleDocs.map((doc) => (
                 <option key={doc.path} value={doc.path}>
@@ -286,43 +265,39 @@ export default function AiQuizGenerator({
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-              3. Number of Questions
-            </span>
-            <div className="flex flex-wrap gap-2">
+            <span className="mb-1.5 block text-[12px] font-medium text-[#525252]">Questions</span>
+            <div className="flex flex-wrap gap-1.5">
               {QUESTION_COUNTS.map((count) => (
                 <button
                   key={count}
                   type="button"
                   disabled={loading}
                   onClick={() => setQuestionCount(count)}
-                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                  className={`h-8.5 rounded-full px-4 tabular-nums text-[12.5px] font-medium transition ${
                     questionCount === count
-                      ? 'bg-slate-900 text-white'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                      ? 'bg-[#111111] text-white'
+                      : 'bg-white text-[#525252] ring-1 ring-[#E5E5E0] hover:bg-[#F4F4F2]'
                   }`}
                 >
-                  {count} Qs
+                  {count}
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-              4. Difficulty
-            </span>
-            <div className="flex flex-wrap gap-2">
+            <span className="mb-1.5 block text-[12px] font-medium text-[#525252]">Difficulty</span>
+            <div className="flex flex-wrap gap-1.5">
               {DIFFICULTIES.map((level) => (
                 <button
                   key={level}
                   type="button"
                   disabled={loading}
                   onClick={() => setDifficulty(level)}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                  className={`h-8.5 rounded-full px-4 text-[12.5px] font-medium transition ${
                     difficulty === level
-                      ? 'bg-indigo-600 text-white'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                      ? 'bg-[#111111] text-white'
+                      : 'bg-white text-[#525252] ring-1 ring-[#E5E5E0] hover:bg-[#F4F4F2]'
                   }`}
                 >
                   {level}
@@ -333,45 +308,38 @@ export default function AiQuizGenerator({
         </div>
 
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-            Optional Focus Prompt
+          <span className="mb-1.5 block text-[12px] font-medium text-[#525252]">
+            Focus note <span className="font-normal text-[#787875]">(optional)</span>
           </span>
           <input
             type="text"
             value={customFocus}
             onChange={(e) => setCustomFocus(e.target.value)}
             disabled={loading}
-            placeholder="e.g., Focus on practical commands, real-world scenarios, and common mistakes..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            placeholder="e.g., CLI flags, trade-offs, common errors..."
+            className="h-9.5 w-full rounded-lg border border-[#E5E5E0] bg-white px-3 text-[13.5px] placeholder:text-[#9A9A95] focus:border-[#111111] focus:outline-none"
           />
         </label>
 
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+          <div className="rounded-lg border border-[#F5C2C2] bg-[#FEF2F2] px-4 py-2.5 text-[13px] text-[#991B1B]">
             {error}
           </div>
         )}
 
         <div className="flex flex-col items-start justify-between gap-3 pt-1 sm:flex-row sm:items-center">
-          <p className="text-xs text-slate-500">
-            {loading && statusMessage
-              ? statusMessage
-              : 'Generated quizzes are automatically saved locally under "My AI Quizzes".'}
+          <p className="text-[12.5px] text-[#787875]">
+            {loading && statusMessage ? statusMessage : 'Saved automatically after generation.'}
           </p>
-
           <button
             type="submit"
             disabled={loading}
-            className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition sm:w-auto ${
-              loading
-                ? 'cursor-wait bg-indigo-400'
-                : 'bg-indigo-600 hover:bg-indigo-500'
+            className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-full px-6 text-[13.5px] font-medium text-white transition sm:w-auto ${
+              loading ? 'cursor-wait bg-[#525252]' : 'bg-[#111111] hover:bg-[#2A2A2A]'
             }`}
           >
-            {loading && (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-            )}
-            {loading ? 'Generating Quiz...' : `Generate ${questionCount} AI Questions`}
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading ? 'Generating...' : `Generate ${questionCount} questions`}
           </button>
         </div>
       </form>

@@ -1,96 +1,118 @@
 import { Link } from 'react-router-dom'
-import { ArrowRightIcon, ClockIcon, FileTextIcon } from './Icons.jsx'
+import { ArrowRight, Clock, FileText } from 'lucide-react'
+import { getModuleTheme } from '../utils/themePalette.js'
 
-// Visual style map for each module accent color.
-const ACCENT_STYLES = {
-  indigo: { badge: 'bg-indigo-50 text-indigo-700 ring-indigo-200/70', bar: 'bg-indigo-500' },
-  emerald: { badge: 'bg-emerald-50 text-emerald-700 ring-emerald-200/70', bar: 'bg-emerald-500' },
-  sky: { badge: 'bg-sky-50 text-sky-700 ring-sky-200/70', bar: 'bg-sky-500' },
-  violet: { badge: 'bg-violet-50 text-violet-700 ring-violet-200/70', bar: 'bg-violet-500' },
-  rose: { badge: 'bg-rose-50 text-rose-700 ring-rose-200/70', bar: 'bg-rose-500' },
-  amber: { badge: 'bg-amber-50 text-amber-700 ring-amber-200/70', bar: 'bg-amber-500' },
-  cyan: { badge: 'bg-cyan-50 text-cyan-700 ring-cyan-200/70', bar: 'bg-cyan-500' },
-  teal: { badge: 'bg-teal-50 text-teal-700 ring-teal-200/70', bar: 'bg-teal-500' },
-  slate: { badge: 'bg-slate-100 text-slate-700 ring-slate-200', bar: 'bg-slate-500' },
-}
-
-// Reusable card representing one learning module from curriculum2.
+// Distinctive editorial module card with curated earthy top accent band,
+// subtle tactile dot-grid texture, Newsreader display heading, and smooth micro-interactions.
 export default function ModuleCard({ module }) {
-  const accent = ACCENT_STYLES[module.accent] || ACCENT_STYLES.indigo
+  const theme = getModuleTheme(module.id)
   const progressPercent =
     module.docCount > 0 ? Math.round((module.completedCount / module.docCount) * 100) : 0
+  const isComplete = progressPercent === 100
 
   return (
-    <article className="group flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md">
-      {/* Top row: module number badge and category label */}
-      <div className="flex items-center justify-between gap-2">
+    <article className="paper-card paper-card-hover group flex h-full flex-col overflow-hidden rounded-xl">
+      {/* Tonal earthy header band with subtle spine & dot texture */}
+      <div
+        className="subtle-dot-light relative flex items-center justify-between border-b border-[#ECE9E1] px-5 py-3.5"
+        style={{ backgroundColor: theme.softBg }}
+      >
         <span
-          className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 ${accent.badge}`}
-        >
-          Module {module.number}
-        </span>
-        <span className="text-xs font-medium text-slate-400">{module.category}</span>
-      </div>
+          className="absolute inset-x-0 top-0 h-[3px]"
+          style={{ backgroundColor: theme.spine }}
+          aria-hidden="true"
+        />
 
-      {/* Title & summary */}
-      <h3 className="mt-4 text-lg font-semibold tracking-tight text-slate-900 group-hover:text-indigo-700 transition-colors">
-        {module.title}
-      </h3>
-      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">
-        {module.description}
-      </p>
-
-      {/* Topic pills */}
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {module.topics.slice(0, 4).map((topic) => (
+        <div className="flex items-center gap-2">
           <span
-            key={topic}
-            className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
+            className="font-mono tabular-nums inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold text-white"
+            style={{ backgroundColor: theme.spine }}
           >
-            {topic}
+            M{module.number}
           </span>
-        ))}
-        {module.topics.length > 4 && (
-          <span className="rounded-md bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-400">
-            +{module.topics.length - 4} more
+          <span
+            className="text-[11px] font-semibold uppercase tracking-[0.06em]"
+            style={{ color: theme.text }}
+          >
+            {theme.tag}
           </span>
-        )}
+        </div>
+
+        <span className="text-[11.5px] font-medium text-[#5C6661]">
+          {module.category}
+        </span>
       </div>
 
-      {/* Bottom section pinned to the bottom of the card */}
-      <div className="mt-auto pt-5">
-        <div className="flex items-center justify-between text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1.5">
-            <FileTextIcon className="h-3.5 w-3.5 text-slate-400" />
-            {module.docCount} {module.docCount === 1 ? 'doc' : 'docs'}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <ClockIcon className="h-3.5 w-3.5 text-slate-400" />
-            {module.estimatedHours}
-          </span>
+      {/* Card body */}
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="font-display text-[21px] font-medium leading-snug tracking-[-0.015em] text-[#17211D] transition-colors group-hover:text-[#16302B]">
+          {module.title}
+        </h3>
+        <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[#5C6661]">
+          {module.description}
+        </p>
+
+        {/* Topic chips */}
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {module.topics.slice(0, 4).map((topic) => (
+            <span
+              key={topic}
+              className="rounded-md border border-[#E4E1D8] bg-[#F9F8F5] px-2 py-0.5 text-[11px] font-medium text-[#4A5550]"
+            >
+              {topic}
+            </span>
+          ))}
+          {module.topics.length > 4 && (
+            <span className="px-1 py-0.5 font-mono text-[11px] text-[#8A918D]">
+              +{module.topics.length - 4}
+            </span>
+          )}
         </div>
 
-        {/* Starter progress bar */}
-        <div className="mt-3">
-          <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-slate-500">
-            <span>Progress</span>
-            <span>{progressPercent}%</span>
+        {/* Progress + Actions pinned to bottom */}
+        <div className="mt-auto pt-5">
+          <div className="flex items-center justify-between text-[12px] text-[#5C6661]">
+            <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[11.5px]">
+              <FileText className="h-3.5 w-3.5 text-[#8A918D]" />
+              {module.completedCount}/{module.docCount} docs
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[11.5px]">
+              <Clock className="h-3.5 w-3.5 text-[#8A918D]" />
+              {module.estimatedHours}
+            </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${accent.bar}`}
-              style={{ width: `${progressPercent}%` }}
-            />
+
+          <div className="mt-2.5 flex items-center gap-2.5">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#EEECE5]">
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{
+                  width: `${progressPercent}%`,
+                  backgroundColor: isComplete ? '#16A34A' : theme.spine,
+                }}
+              />
+            </div>
+            <span className="font-mono tabular-nums text-[11px] font-medium text-[#5C6661]">
+              {progressPercent}%
+            </span>
+          </div>
+
+          <div className="mt-4 flex items-center gap-2 border-t border-[#F0EDE6] pt-4">
+            <Link
+              to={`/docs?module=${module.id}`}
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#16302B] px-3.5 text-[12.5px] font-medium text-[#F6F5F1] transition hover:bg-[#21443D]"
+            >
+              Read module
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <Link
+              to={`/assessments?module=${module.id}`}
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-[#DDD9CE] bg-white px-3.5 text-[12.5px] font-medium text-[#17211D] transition hover:border-[#C8C3B3] hover:bg-[#F9F8F5]"
+            >
+              Assess
+            </Link>
           </div>
         </div>
-
-        <Link
-          to={`/docs?module=${module.id}`}
-          className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600"
-        >
-          Open Module
-          <ArrowRightIcon className="h-3.5 w-3.5" />
-        </Link>
       </div>
     </article>
   )

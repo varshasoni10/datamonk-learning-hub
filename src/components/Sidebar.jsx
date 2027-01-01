@@ -1,146 +1,257 @@
-import { NavLink, useLocation } from 'react-router-dom'
-import { LEARNING_MODULES, REPO_INFO } from '../data/curriculumData.js'
+import { NavLink } from 'react-router-dom'
 import {
-  BarChartIcon,
-  BookOpenIcon,
-  CloseIcon,
-  ExternalLinkIcon,
-  HelpCircleIcon,
-  HomeIcon,
-} from './Icons.jsx'
+  BarChart3,
+  BookOpen,
+  Bookmark,
+  ClipboardCheck,
+  Compass,
+  LayoutDashboard,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PenLine,
+  Settings,
+  X,
+} from 'lucide-react'
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: HomeIcon, end: true },
-  { to: '/docs', label: 'Documentation', icon: BookOpenIcon },
-  { to: '/quizzes', label: 'Quizzes', icon: HelpCircleIcon },
-  { to: '/progress', label: 'Progress', icon: BarChartIcon },
+const PRIMARY_NAV = [
+  { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/paths', label: 'Curriculum', icon: Compass },
+  { to: '/docs', label: 'Documentation', icon: BookOpen },
+  { to: '/assessments', label: 'Assessments', icon: ClipboardCheck },
+  { to: '/my-quizzes', label: 'Custom Quizzes', icon: PenLine },
+  { to: '/progress', label: 'Progress', icon: BarChart3 },
 ]
 
-// Persistent left sidebar on desktop and slide-over drawer on mobile.
-export default function Sidebar({ isOpen, onClose }) {
-  const location = useLocation()
-  const activeModuleParam = new URLSearchParams(location.search).get('module')
+const SECONDARY_NAV = [
+  { to: '/bookmarks', label: 'Bookmarks', icon: Bookmark },
+  { to: '/settings', label: 'Settings', icon: Settings },
+]
+
+// Clean collapsible sidebar displaying the authentic Data Monk logo.
+export default function Sidebar({
+  isOpen,
+  onClose,
+  collapsed,
+  onToggleCollapse,
+  profile,
+  bookmarksCount = 0,
+  aiQuizzesCount = 0,
+}) {
+  const initials = (profile?.name || 'L')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0].toUpperCase())
+    .join('')
 
   return (
     <>
-      {/* Mobile backdrop overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-[#141917]/30 lg:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-68 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[#E5E4DE] bg-white transition-[width,transform] duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        } ${collapsed ? 'w-[64px]' : 'w-[236px]'}`}
       >
-        {/* Brand header */}
-        <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
-          <NavLink to="/" className="flex items-center gap-2.5" onClick={onClose}>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white shadow-sm">
-              DM
-            </div>
-            <div>
-              <p className="text-sm font-semibold leading-tight text-slate-900">
-                DataMonk
-              </p>
-              <p className="text-[11px] font-medium text-slate-500">
-                Learning Hub
-              </p>
-            </div>
+        {/* Brand header with real Data Monk logo */}
+        <div className="flex h-14 items-center justify-between border-b border-[#E5E4DE] px-3.5">
+          <NavLink
+            to="/"
+            onClick={onClose}
+            className={`flex min-w-0 items-center gap-2.5 ${collapsed ? 'mx-auto' : ''}`}
+            title="DataMonk Learning Hub"
+          >
+            <img
+              src="/datamonk-mark.png"
+              alt="DataMonk"
+              className="h-7 w-7 shrink-0 object-contain"
+            />
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-[13.5px] font-bold leading-none tracking-[0.03em] text-[#1E2346]">
+                  DATA <span className="text-[#5B35D5]">MONK</span>
+                </p>
+                <p className="mt-1 truncate text-[10.5px] font-medium leading-none text-[#767E7A]">
+                  Learning Hub
+                </p>
+              </div>
+            )}
           </NavLink>
 
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
-            aria-label="Close navigation menu"
+            className="rounded-md p-1 text-[#767E7A] hover:bg-[#F3F3EF] hover:text-[#141917] lg:hidden"
+            aria-label="Close sidebar"
           >
-            <CloseIcon className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
+
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="hidden rounded-md p-1 text-[#767E7A] transition hover:bg-[#F3F3EF] hover:text-[#141917] lg:inline-flex"
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
-        {/* Scrollable navigation area */}
-        <div className="flex-1 overflow-y-auto px-3 py-4">
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Workspace
-          </p>
-          <nav className="mt-2 space-y-1">
-            {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        {/* Navigation links */}
+        <div className="flex flex-1 flex-col overflow-y-auto px-2.5 py-3.5">
+          {!collapsed && (
+            <p className="px-2.5 pb-1.5 text-[11px] font-medium text-[#767E7A]">
+              Workspace
+            </p>
+          )}
+
+          <nav className="space-y-0.5" aria-label="Primary navigation">
+            {PRIMARY_NAV.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={end}
                 onClick={onClose}
+                title={collapsed ? label : undefined}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                  `group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                    collapsed ? 'justify-center' : ''
+                  } ${
                     isActive
-                      ? 'bg-indigo-50 text-indigo-700'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-[#EDF3F0] text-[#14362B]'
+                      : 'text-[#4F5854] hover:bg-[#F4F4F1] hover:text-[#141917]'
                   }`
                 }
               >
-                <Icon className="h-4.5 w-4.5 shrink-0" />
-                <span>{label}</span>
+                {({ isActive }) => (
+                  <>
+                    {isActive && !collapsed && (
+                      <span
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#14362B]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        isActive ? 'text-[#14362B]' : 'text-[#767E7A] group-hover:text-[#141917]'
+                      }`}
+                    />
+                    {!collapsed && (
+                      <>
+                        <span className="min-w-0 flex-1 truncate">{label}</span>
+                        {to === '/my-quizzes' && aiQuizzesCount > 0 && (
+                          <span className="tabular-nums text-[11px] font-medium text-[#767E7A]">
+                            {aiQuizzesCount}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
 
-          {/* Curriculum module quick list */}
-          <div className="mt-6">
-            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Curriculum ({LEARNING_MODULES.length})
+          <div className="my-3.5 border-t border-[#E5E4DE]" />
+
+          {!collapsed && (
+            <p className="px-2.5 pb-1.5 text-[11px] font-medium text-[#767E7A]">
+              Library
             </p>
-            <ul className="mt-2 space-y-0.5">
-              {LEARNING_MODULES.map((mod) => {
-                const isActiveModule =
-                  location.pathname === '/docs' && activeModuleParam === mod.id
-                return (
-                  <li key={mod.id}>
-                    <NavLink
-                      to={`/docs?module=${mod.id}`}
-                      onClick={onClose}
-                      className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                        isActiveModule
-                          ? 'bg-indigo-50 text-indigo-700'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                      }`}
-                    >
-                      <span className="truncate">
-                        <span className="mr-1.5 opacity-60">{mod.number}.</span>
-                        {mod.title}
-                      </span>
+          )}
+
+          <nav className="space-y-0.5" aria-label="Library navigation">
+            {SECONDARY_NAV.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                onClick={onClose}
+                title={collapsed ? label : undefined}
+                className={({ isActive }) =>
+                  `group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                    collapsed ? 'justify-center' : ''
+                  } ${
+                    isActive
+                      ? 'bg-[#EDF3F0] text-[#14362B]'
+                      : 'text-[#4F5854] hover:bg-[#F4F4F1] hover:text-[#141917]'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && !collapsed && (
                       <span
-                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] ${
-                          isActiveModule
-                            ? 'bg-indigo-100 text-indigo-700'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {mod.docCount}
-                      </span>
-                    </NavLink>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#14362B]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        isActive ? 'text-[#14362B]' : 'text-[#767E7A] group-hover:text-[#141917]'
+                      }`}
+                    />
+                    {!collapsed && (
+                      <>
+                        <span className="min-w-0 flex-1 truncate">{label}</span>
+                        {to === '/bookmarks' && bookmarksCount > 0 && (
+                          <span className="tabular-nums text-[11px] font-medium text-[#767E7A]">
+                            {bookmarksCount}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+
+          {collapsed && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="mt-3 hidden items-center justify-center rounded-md p-2 text-[#767E7A] transition hover:bg-[#F4F4F1] hover:text-[#141917] lg:flex"
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
-        {/* Footer source attribution */}
-        <div className="border-t border-slate-100 p-4">
-          <a
-            href={REPO_INFO.url}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700"
+        {/* Account footer */}
+        <div className="border-t border-[#E5E4DE] p-2.5">
+          <NavLink
+            to="/settings"
+            onClick={onClose}
+            className={`flex items-center gap-2.5 rounded-md p-1.5 transition hover:bg-[#F4F4F1] ${
+              collapsed ? 'justify-center' : ''
+            }`}
+            title={collapsed ? profile?.name || 'Learner' : undefined}
           >
-            <span className="truncate">{REPO_INFO.name}</span>
-            <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" />
-          </a>
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#14362B] text-[11px] font-semibold text-white">
+              {initials}
+            </div>
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-medium leading-tight text-[#141917]">
+                  {profile?.name || 'Learner'}
+                </p>
+                <p className="truncate text-[11px] leading-tight text-[#767E7A]">
+                  {profile?.role || 'Engineering Track'}
+                </p>
+              </div>
+            )}
+          </NavLink>
         </div>
       </aside>
     </>

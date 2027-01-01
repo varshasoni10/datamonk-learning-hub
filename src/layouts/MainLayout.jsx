@@ -1,37 +1,29 @@
-import { useState } from 'react'
-import { useLocation } from 'react-router-dom'
-import Header from '../components/Header.jsx'
-import Sidebar from '../components/Sidebar.jsx'
+import TopNav from '../components/Header.jsx'
 
-const PAGE_TITLES = {
-  '/': 'Dashboard',
-  '/docs': 'Documentation Reader',
-  '/quizzes': 'Practice Quizzes',
-  '/progress': 'Learning Progress',
-}
-
-// Shared layout wrapper providing Sidebar, Header, and responsive content container.
+// Airy GitBook-inspired pure-white layout shell with centered editorial container
+// and subtle footer. No bulky persistent left sidebar competing with content.
 export default function MainLayout({ searchQuery, onSearchChange, children }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const location = useLocation()
-  const pageTitle = PAGE_TITLES[location.pathname] || 'DataMonk Learning Hub'
-
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+    <div className="flex min-h-screen flex-col bg-white text-[#111111]">
+      <TopNav searchQuery={searchQuery} onSearchChange={onSearchChange} />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header
-          title={pageTitle}
-          searchQuery={searchQuery}
-          onSearchChange={onSearchChange}
-          onMenuClick={() => setSidebarOpen(true)}
-        />
+      <main className="mx-auto w-full max-w-[1160px] flex-1 px-5 py-12 sm:px-8 lg:py-16">
+        {children}
+      </main>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {children}
-        </main>
-      </div>
+      <footer className="border-t border-[#EFEFEC] bg-white">
+        <div className="mx-auto flex max-w-[1160px] flex-col items-start justify-between gap-3 px-5 py-8 text-[12.5px] text-[#787875] sm:flex-row sm:items-center sm:px-8">
+          <p>DataMonk Learning Hub · Built for hands-on technical learning</p>
+          <a
+            href="https://github.com/datamonk-dev/elearning/tree/main/curriculum2"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-[#525252] transition hover:text-[#111111]"
+          >
+            Source curriculum on GitHub ↗
+          </a>
+        </div>
+      </footer>
     </div>
   )
 }

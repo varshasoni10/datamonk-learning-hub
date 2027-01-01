@@ -1,255 +1,304 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import ModuleCard from '../components/ModuleCard.jsx'
-import StatCard from '../components/StatCard.jsx'
-import {
-  ArrowRightIcon,
-  CheckCircleIcon,
-  ExternalLinkIcon,
-  FileTextIcon,
-  HelpCircleIcon,
-  LayersIcon,
-  SearchIcon,
-} from '../components/Icons.jsx'
-import {
-  LEARNING_GUIDELINES,
-  LEARNING_MODULES,
-  MODULE_CATEGORIES,
-  REPO_INFO,
-  getTotalModuleDocs,
-} from '../data/curriculumData.js'
+import CurriculumStrip from '../components/CurriculumStrip.jsx'
+import WeeklyActivityChart from '../components/WeeklyActivityChart.jsx'
 import { CURRICULUM_DOCS } from '../data/curriculumCatalog.js'
+import { LEARNING_MODULES, REPO_INFO } from '../data/curriculumData.js'
+import { QUIZZES } from '../data/quizData.js'
+import { formatRelativeTime, getAssessmentMeta } from '../utils/assessmentMeta.js'
 
-// Primary landing dashboard with a compact hero + metrics bar so the
-// Curriculum Modules grid is immediately visible above the fold on desktop.
+const ACTIVITY_VERB = {
+  doc_completed: 'Completed',
+  quiz_submitted: 'Submitted',
+  bookmark_added: 'Saved',
+  ai_quiz_created: 'Created quiz',
+}
+
+// GitBook-inspired pure-white, text-first Overview page.
+// Zero images, generous breathing room, burnt-orange eyebrow labels,
+// tight expressive headings, and serene #F9F9F8 numbered curriculum blocks.
 export default function DashboardPage({
-  searchQuery = '',
-  onSearchChange,
+  profile,
   completedPaths = [],
   quizAttempts = [],
+  recentlyViewed = [],
+  activityLog = [],
 }) {
-  const [selectedCategory, setSelectedCategory] = useState('All')
-  const totalModuleDocs = useMemo(() => getTotalModuleDocs(), [])
+  const totalDocs = REPO_INFO.totalMarkdownFiles
+  const completedDocsCount = completedPaths.length
+  const overallPercent = totalDocs > 0 ? Math.round((completedDocsCount / totalDocs) * 100) : 0
 
-  // Merge live localStorage completion counts into each module card
   const modulesWithProgress = useMemo(() => {
     return LEARNING_MODULES.map((mod) => {
-      const doneInMod = CURRICULUM_DOCS.filter(
-        (doc) => doc.moduleId === mod.id && completedPaths.includes(doc.path),
+      const done = CURRICULUM_DOCS.filter(
+        (d) => d.moduleId === mod.id && completedPaths.includes(d.path),
       ).length
-      return { ...mod, completedCount: doneInMod }
+      const pct = mod.docCount > 0 ? Math.round((done / mod.docCount) * 100) : 0
+      return { ...mod, done, pct }
     })
   }, [completedPaths])
 
-  const filteredModules = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    return modulesWithProgress.filter((mod) => {
-      const matchesCategory =
-        selectedCategory === 'All' || mod.category === selectedCategory
-      if (!matchesCategory) return false
-      if (!query) return true
+  const completedModulesCount = modulesWithProgress.filter(
+    (m) => m.docCount > 0 && m.done >= m.docCount,
+  ).length
 
-      return (
-        mod.title.toLowerCase().includes(query) ||
-        mod.description.toLowerCase().includes(query) ||
-        mod.id.toLowerCase().includes(query) ||
-        mod.topics.some((topic) => topic.toLowerCase().includes(query))
-      )
-    })
-  }, [searchQuery, selectedCategory, modulesWithProgress])
+  const attemptedQuizIds = useMemo(
+    () => new Set(quizAttempts.map((a) => a.quizId)),
+    [quizAttempts],
+  )
 
-  const totalCompleted = completedPaths.length
-  const averageQuizScore =
+  const upcomingAssessments = useMemo(
+    () => QUIZZES.filter((q) => !attemptedQuizIds.has(q.id)).slice(0, 4),
+    [attemptedQuizIds],
+  )
+
+  const pendingAssessmentsCount = QUIZZES.filter((q) => !attemptedQuizIds.has(q.id)).length
+
+  const continueDoc = useMemo(() => {
+    if (recentlyViewed.length > 0) return recentlyViewed[0]
+    return CURRICULUM_DOCS.find((d) => d.moduleId === '01_foundation') || CURRICULUM_DOCS[0]
+  }, [recentlyViewed])
+
+  const continueModule = modulesWithProgress.find((m) => m.id === continueDoc?.moduleId) || null
+
+  const avgScore =
     quizAttempts.length > 0
-      ? Math.round(
-          quizAttempts.reduce((sum, a) => sum + a.percent, 0) / quizAttempts.length,
-        )
+      ? Math.round(quizAttempts.reduce((sum, a) => sum + a.percent, 0) / quizAttempts.length)
       : null
 
+  const greetingName = profile?.name && profile.name !== 'Learner' ? `, ${profile.name}` : ''
+
   return (
-    <div className="space-y-6">
-      {/* Compact welcome hero */}
-      <section className="relative overflow-hidden rounded-2xl bg-slate-900 px-6 py-5 text-white shadow-sm sm:px-7">
-        <div
-          className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-indigo-500/25 blur-3xl"
-          aria-hidden="true"
-        />
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-              DataMonk Learning Hub
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm text-slate-300">
-              Browse all {LEARNING_MODULES.length} modules and {REPO_INFO.totalMarkdownFiles} technical Markdown lessons from{' '}
-              <span className="font-medium text-indigo-200">{REPO_INFO.name}/{REPO_INFO.rootPath}</span>.
-            </p>
-          </div>
+    <div className="space-y-20 lg:space-y-24">
+      {/* Left-aligned GitBook editorial hero */}
+      <section className="max-w-2xl">
+        <p className="eyebrow">DataMonk Learning Hub</p>
+        <h2 className="mt-3 text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-[#111111] sm:text-[48px]">
+          Build real engineering skills{greetingName}
+        </h2>
+        <p className="mt-5 max-w-[540px] text-[16px] leading-[1.6] text-[#525252]">
+          {LEARNING_MODULES.length} structured modules and {totalDocs} technical guides covering Linux, Python, data engineering, generative AI, security, and DevOps — paired with timed assessments.
+        </p>
 
-          <div className="flex shrink-0 flex-wrap gap-2.5">
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          {continueDoc && (
             <Link
-              to="/docs?module=01_foundation"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-400 sm:text-sm"
+              to={
+                continueDoc.moduleId && continueDoc.moduleId !== '00_general'
+                  ? `/docs?module=${encodeURIComponent(continueDoc.moduleId)}&file=${encodeURIComponent(continueDoc.path)}`
+                  : `/docs?file=${encodeURIComponent(continueDoc.path)}`
+              }
+              className="inline-flex h-10 items-center rounded-full bg-[#111111] px-5 text-[13.5px] font-medium text-white transition hover:bg-[#2A2A2A]"
             >
-              Start Learning
-              <ArrowRightIcon className="h-4 w-4" />
+              {recentlyViewed.length > 0 ? `Resume: ${continueDoc.title}` : 'Start with Foundations'}
             </Link>
-            <a
-              href={REPO_INFO.url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-medium text-white ring-1 ring-white/15 transition hover:bg-white/20 sm:text-sm"
-            >
-              Source Repo
-              <ExternalLinkIcon className="h-3.5 w-3.5" />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Compact summary metrics row */}
-      <section aria-label="Learning overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard
-          label="Modules"
-          value={LEARNING_MODULES.length}
-          helperText="Foundations to Career"
-          icon={<LayersIcon className="h-5 w-5" />}
-          tone="indigo"
-        />
-        <StatCard
-          label="Markdown Docs"
-          value={REPO_INFO.totalMarkdownFiles}
-          helperText={`${totalModuleDocs} lessons + guide`}
-          icon={<FileTextIcon className="h-5 w-5" />}
-          tone="sky"
-        />
-        <StatCard
-          label="Completed"
-          value={`${totalCompleted} / ${REPO_INFO.totalMarkdownFiles}`}
-          helperText="Saved locally"
-          icon={<CheckCircleIcon className="h-5 w-5" />}
-          tone="emerald"
-        />
-        <StatCard
-          label="Quizzes"
-          value={quizAttempts.length}
-          helperText={
-            averageQuizScore !== null
-              ? `Avg score: ${averageQuizScore}%`
-              : 'Attempt your first quiz'
-          }
-          icon={<HelpCircleIcon className="h-5 w-5" />}
-          tone="violet"
-        />
-      </section>
-
-      {/* Curriculum Modules grid placed immediately above the fold */}
-      <section aria-labelledby="modules-heading" className="space-y-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h3 id="modules-heading" className="text-lg font-semibold tracking-tight text-slate-900">
-              Curriculum Modules
-            </h3>
-            <p className="text-xs text-slate-500">
-              Showing {filteredModules.length} of {LEARNING_MODULES.length} modules
-              {searchQuery.trim() ? ` matching “${searchQuery.trim()}”` : ''}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {MODULE_CATEGORIES.map((category) => {
-              const active = selectedCategory === category
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => setSelectedCategory(category)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    active
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
-                  }`}
-                >
-                  {category}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Mobile search input */}
-        <label className="relative block sm:hidden">
-          <span className="sr-only">Search modules</span>
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search modules or topics..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-          />
-        </label>
-
-        {filteredModules.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filteredModules.map((module) => (
-              <ModuleCard key={module.id} module={module} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
-            <p className="text-sm font-semibold text-slate-800">
-              No modules match your current filter
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory('All')
-                onSearchChange('')
-              }}
-              className="mt-3 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
-            >
-              Reset Filters
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* Learning approach highlight moved cleanly below the module grid */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900">
-              Recommended Learning Approach
-            </h3>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Adapted from <code className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">{REPO_INFO.readmeFile}</code>
-            </p>
-          </div>
+          )}
           <Link
-            to="/docs?file=README_FIRST.md"
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+            to="/assessments"
+            className="inline-flex h-10 items-center rounded-full bg-[#F4F4F2] px-5 text-[13.5px] font-medium text-[#111111] transition hover:bg-[#EAEAE6]"
           >
-            Read README_FIRST.md &rarr;
+            Browse assessments
           </Link>
         </div>
+      </section>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-          {LEARNING_GUIDELINES.map((item, idx) => (
-            <div
-              key={item.title}
-              className="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5"
+      {/* Quiet Progress Overview Strip */}
+      <section className="border-y border-[#EFEFEC] py-8">
+        <div className="mb-6 grid grid-cols-2 gap-y-5 sm:grid-cols-4 tabular-nums">
+          <div>
+            <p className="text-[12px] text-[#787875]">Overall progress</p>
+            <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-[#111111]">
+              {overallPercent}%
+            </p>
+            <p className="mt-0.5 text-[12px] text-[#787875]">
+              {completedDocsCount} of {totalDocs} guides
+            </p>
+          </div>
+          <div>
+            <p className="text-[12px] text-[#787875]">Modules completed</p>
+            <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-[#111111]">
+              {completedModulesCount}
+            </p>
+            <p className="mt-0.5 text-[12px] text-[#787875]">
+              out of {LEARNING_MODULES.length} tracks
+            </p>
+          </div>
+          <div>
+            <p className="text-[12px] text-[#787875]">Pending assessments</p>
+            <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-[#111111]">
+              {pendingAssessmentsCount}
+            </p>
+            <p className="mt-0.5 text-[12px] text-[#787875]">
+              {quizAttempts.length} submitted
+            </p>
+          </div>
+          <div>
+            <p className="text-[12px] text-[#787875]">Average score</p>
+            <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-[#111111]">
+              {avgScore !== null ? `${avgScore}%` : '—'}
+            </p>
+            <p className="mt-0.5 text-[12px] text-[#787875]">
+              {avgScore !== null ? (avgScore >= 75 ? 'On track (75%+)' : 'Below threshold') : 'No attempts yet'}
+            </p>
+          </div>
+        </div>
+
+        <CurriculumStrip
+          completedPaths={completedPaths}
+          activeModuleId={continueModule?.id || null}
+        />
+      </section>
+
+      {/* Centered GitBook-style numbered blocks — NO IMAGES, pure typography */}
+      <section>
+        <div className="mx-auto max-w-xl text-center">
+          <p className="eyebrow">Curriculum</p>
+          <h3 className="mt-2.5 text-[30px] font-semibold leading-[1.18] tracking-[-0.025em] text-[#111111] sm:text-[36px]">
+            Structured learning tracks
+          </h3>
+          <p className="mt-3 text-[15px] leading-[1.6] text-[#525252]">
+            Read through each chapter at your own pace, run the commands locally, and verify what you learned with short timed checks.
+          </p>
+        </div>
+
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {modulesWithProgress.slice(0, 6).map((mod) => (
+            <Link
+              key={mod.id}
+              to={`/docs?module=${mod.id}`}
+              className="gb-card gb-card-hover flex min-h-[240px] flex-col justify-between p-7"
             >
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-semibold text-indigo-700">
-                {idx + 1}
-              </span>
-              <h4 className="mt-2 text-xs font-semibold text-slate-900">
-                {item.title}
-              </h4>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                {item.description}
-              </p>
-            </div>
+              <div className="flex items-center justify-between">
+                <span className="tabular-nums text-[13px] font-semibold text-[#D95D24]">
+                  {mod.number}
+                </span>
+                <span className="tabular-nums text-[12px] text-[#787875]">
+                  {mod.done}/{mod.docCount} docs
+                </span>
+              </div>
+
+              <div className="pt-12">
+                <h4 className="text-[19px] font-semibold tracking-[-0.015em] text-[#111111]">
+                  {mod.title}
+                </h4>
+                <p className="mt-2 text-[14px] leading-[1.58] text-[#525252]">
+                  {mod.description}
+                </p>
+              </div>
+            </Link>
           ))}
+        </div>
+
+        <div className="mt-8 text-center">
+          <Link
+            to="/paths"
+            className="inline-flex h-9 items-center rounded-full bg-[#F4F4F2] px-5 text-[13px] font-medium text-[#111111] transition hover:bg-[#EAEAE6]"
+          >
+            View all {LEARNING_MODULES.length} modules
+          </Link>
+        </div>
+      </section>
+
+      {/* Text-first Activity & Upcoming Assessments split */}
+      <section className="grid grid-cols-1 gap-12 border-t border-[#EFEFEC] pt-14 lg:grid-cols-2">
+        <div className="space-y-10">
+          <div>
+            <p className="eyebrow">This week</p>
+            <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em] text-[#111111]">
+              Learning activity
+            </h3>
+            <div className="mt-5">
+              <WeeklyActivityChart activityLog={activityLog} />
+            </div>
+          </div>
+
+          <div>
+            <p className="eyebrow">History</p>
+            <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em] text-[#111111]">
+              Recent updates
+            </h3>
+
+            {activityLog.length > 0 || recentlyViewed.length > 0 ? (
+              <ul className="mt-4 divide-y divide-[#EFEFEC] border-t border-[#EFEFEC]">
+                {activityLog.length > 0
+                  ? activityLog.slice(0, 5).map((entry) => (
+                      <li key={entry.id} className="flex items-baseline justify-between gap-4 py-3.5">
+                        <p className="min-w-0 truncate text-[14px] text-[#525252]">
+                          <span className="font-medium text-[#111111]">
+                            {ACTIVITY_VERB[entry.type] || 'Updated'}
+                          </span>{' '}
+                          {entry.title}
+                        </p>
+                        <span className="shrink-0 tabular-nums text-[12px] text-[#787875]">
+                          {formatRelativeTime(entry.timestamp)}
+                        </span>
+                      </li>
+                    ))
+                  : recentlyViewed.slice(0, 5).map((item) => (
+                      <li key={item.path} className="flex items-baseline justify-between gap-4 py-3.5">
+                        <Link
+                          to={`/docs?module=${encodeURIComponent(item.moduleId)}&file=${encodeURIComponent(item.path)}`}
+                          className="min-w-0 truncate text-[14px] font-medium text-[#111111] hover:text-[#D95D24]"
+                        >
+                          {item.title}
+                        </Link>
+                        <span className="shrink-0 tabular-nums text-[12px] text-[#787875]">
+                          {formatRelativeTime(item.viewedAt)}
+                        </span>
+                      </li>
+                    ))}
+              </ul>
+            ) : (
+              <p className="mt-4 border-t border-[#EFEFEC] pt-4 text-[14px] text-[#787875]">
+                Completed chapters, saved guides, and quiz scores appear here as you study.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <p className="eyebrow">Practice</p>
+          <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em] text-[#111111]">
+            Upcoming assessments
+          </h3>
+          <p className="mt-2 text-[14px] text-[#525252]">
+            Timed multiple-choice checks to reinforce each topic before moving on.
+          </p>
+
+          {upcomingAssessments.length > 0 ? (
+            <div className="mt-6 space-y-3">
+              {upcomingAssessments.map((quiz, idx) => {
+                const meta = getAssessmentMeta(quiz)
+                const mod = LEARNING_MODULES.find((m) => m.id === quiz.moduleId)
+                return (
+                  <Link
+                    key={quiz.id}
+                    to={`/assessments?module=${quiz.moduleId}&quiz=${quiz.id}`}
+                    className="gb-card gb-card-hover block p-5"
+                  >
+                    <div className="flex items-center justify-between text-[12px]">
+                      <span className="tabular-nums font-semibold text-[#D95D24]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="tabular-nums text-[#787875]">
+                        {meta.questionCount} questions · {meta.estimatedMinutes} min
+                      </span>
+                    </div>
+                    <h4 className="mt-3 text-[16px] font-semibold text-[#111111]">
+                      {quiz.title}
+                    </h4>
+                    <p className="mt-1 text-[13px] text-[#525252]">
+                      {mod ? `${mod.number} ${mod.title}` : quiz.moduleId} · {meta.difficulty}
+                    </p>
+                  </Link>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="mt-6 border-t border-[#EFEFEC] pt-4 text-[14px] text-[#787875]">
+              All core assessments attempted.
+            </p>
+          )}
         </div>
       </section>
     </div>

@@ -1,80 +1,84 @@
-import { ArrowRightIcon, CheckCircleIcon, HelpCircleIcon } from './Icons.jsx'
+import { ArrowRight, Clock, HelpCircle, Trash2 } from 'lucide-react'
+import { getAssessmentMeta } from '../utils/assessmentMeta.js'
+import { getModuleTheme } from '../utils/themePalette.js'
 
-// Reusable card displaying one quiz set, its question count, and best score.
+// Tactile paper quiz card used in Custom Quizzes.
 export default function QuizCard({ quiz, moduleInfo, bestAttempt, attemptCount, onStart, onDelete }) {
+  const meta = getAssessmentMeta(quiz)
+  const theme = getModuleTheme(quiz.moduleId)
   const bestPercent = bestAttempt ? Math.round((bestAttempt.score / bestAttempt.total) * 100) : null
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-100">
-            {moduleInfo ? `Module ${moduleInfo.number}` : quiz.moduleId}
-          </span>
-          {quiz.isAiGenerated && (
-            <span className="inline-flex items-center rounded-lg bg-violet-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-violet-700 ring-1 ring-violet-200/70">
-              AI
-            </span>
-          )}
-        </div>
-        {bestPercent !== null ? (
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-              bestPercent >= 75
-                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
-            }`}
-          >
-            <CheckCircleIcon className="h-3 w-3" />
-            Best: {bestPercent}%
+    <article className="paper-card paper-card-hover flex h-full flex-col overflow-hidden rounded-xl">
+      <div
+        className="flex items-center justify-between border-b border-[#ECE9E1] px-4 py-2.5"
+        style={{ backgroundColor: theme.softBg }}
+      >
+        <span className="font-mono text-[11px] font-semibold" style={{ color: theme.text }}>
+          {moduleInfo ? `M${moduleInfo.number}` : quiz.moduleId} · {meta.difficulty}
+        </span>
+
+        {bestPercent === null ? (
+          <span className="text-[11px] font-medium text-[#7A847F]">Not started</span>
+        ) : bestPercent >= 75 ? (
+          <span className="font-mono tabular-nums rounded-full bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#15803D] ring-1 ring-[#BBF7D0]">
+            {bestPercent}%
           </span>
         ) : (
-          <span className="text-[11px] font-medium text-slate-400">Not attempted</span>
-        )}
-      </div>
-
-      <h3 className="mt-4 text-base font-semibold tracking-tight text-slate-900">
-        {quiz.title}
-      </h3>
-      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-        {quiz.description}
-      </p>
-
-      <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-        <span className="inline-flex items-center gap-1.5">
-          <HelpCircleIcon className="h-3.5 w-3.5 text-slate-400" />
-          {quiz.questions.length} questions
-        </span>
-        {attemptCount > 0 && (
-          <span className="text-slate-400">
-            · {attemptCount} {attemptCount === 1 ? 'attempt' : 'attempts'}
+          <span className="font-mono tabular-nums rounded-full bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#B45309] ring-1 ring-[#FDE68A]">
+            {bestPercent}%
           </span>
         )}
       </div>
 
-      <div className="mt-auto flex items-center gap-2 pt-5">
-        <button
-          type="button"
-          onClick={() => onStart(quiz)}
-          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-            bestPercent !== null
-              ? 'bg-slate-900 text-white hover:bg-indigo-600'
-              : 'bg-indigo-600 text-white hover:bg-indigo-500'
-          }`}
-        >
-          {bestPercent !== null ? 'Retake Quiz' : 'Start Quiz'}
-          <ArrowRightIcon className="h-3.5 w-3.5" />
-        </button>
-        {onDelete && (
-          <button
-            type="button"
-            onClick={() => onDelete(quiz.id)}
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-            title="Delete AI quiz"
-          >
-            Delete
-          </button>
-        )}
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="font-display text-[19px] font-medium leading-snug text-[#17211D]">
+          {quiz.title}
+        </h3>
+        <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-[#5C6661]">
+          {quiz.description}
+        </p>
+
+        <div className="mt-auto pt-4">
+          <div className="flex items-center gap-3 font-mono tabular-nums text-[11.5px] text-[#7A847F]">
+            <span className="inline-flex items-center gap-1">
+              <HelpCircle className="h-3.5 w-3.5" />
+              {meta.questionCount} Qs
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5" />
+              {meta.estimatedMinutes}m
+            </span>
+            {attemptCount > 0 && <span>×{attemptCount}</span>}
+          </div>
+
+          <div className="mt-3.5 flex items-center gap-2 border-t border-[#F0EDE6] pt-3.5">
+            <button
+              type="button"
+              onClick={() => onStart(quiz)}
+              className={`inline-flex h-8.5 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition ${
+                bestPercent !== null
+                  ? 'border border-[#DDD9CE] bg-white text-[#17211D] hover:bg-[#F6F5F1]'
+                  : 'bg-[#16302B] text-[#F6F5F1] hover:bg-[#21443D]'
+              }`}
+            >
+              {bestPercent !== null ? 'Retake' : 'Start quiz'}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(quiz.id)}
+                className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-[#DDD9CE] text-[#5C6661] transition hover:border-[#F5C2C2] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                title="Delete quiz"
+                aria-label="Delete quiz"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </article>
   )

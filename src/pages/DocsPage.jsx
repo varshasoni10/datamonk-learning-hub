@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import MarkdownViewer from '../components/MarkdownViewer.jsx'
 import {
-  ArrowRightIcon,
-  CheckCircleIcon,
-  ExternalLinkIcon,
-  FileTextIcon,
-  SearchIcon,
-} from '../components/Icons.jsx'
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  Search,
+} from 'lucide-react'
+import MarkdownViewer from '../components/MarkdownViewer.jsx'
 import {
   CURRICULUM_DOCS,
   GITHUB_BLOB_BASE_URL,
@@ -16,8 +16,8 @@ import {
   getDocsByModule,
 } from '../data/curriculumCatalog.js'
 import { LEARNING_MODULES } from '../data/curriculumData.js'
+import { extractTocHeadings } from '../utils/assessmentMeta.js'
 
-// Groups an array of doc entries by their section label while preserving order.
 function groupBySection(docs) {
   const groups = []
   const map = new Map()
@@ -32,9 +32,14 @@ function groupBySection(docs) {
   return groups
 }
 
-// Interactive Documentation Reader displaying real curriculum2 modules,
-// subtopic navigation, topic search, and live GitHub Markdown rendering.
-export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompleted }) {
+// GitBook-inspired Documentation Reader: airy white canvas, crisp left chapter index,
+// serene reading column, and clean right-hand Table of Contents.
+export default function DocsPage({
+  globalSearch = '',
+  isCompleted,
+  onToggleCompleted,
+  onRecordView,
+}) {
   const [searchParams, setSearchParams] = useSearchParams()
   const moduleParam = searchParams.get('module')
   const fileParam = searchParams.get('file')
@@ -44,8 +49,9 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  const [readPercent, setReadPercent] = useState(0)
+  const articleRef = useRef(null)
 
-  // Determine active module and active doc cleanly from URL params
   const activeDoc = useMemo(() => {
     if (fileParam) {
       const exact = getDocByPath(fileParam) || getDocByPath(`curriculum2/${fileParam}`)
@@ -58,7 +64,7 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
     return CURRICULUM_DOCS.find((d) => d.fileName === 'README_FIRST.md') || CURRICULUM_DOCS[0]
   }, [fileParam, moduleParam])
 
-  const activeModuleId = moduleParam || (activeDoc ? activeDoc.moduleId : '01_foundation')
+  const activeModuleId = moduleParam || activeDoc?.moduleId || '01_foundation'
   const activeModule = LEARNING_MODULES.find((m) => m.id === activeModuleId) || null
 
   const moduleDocs = useMemo(() => {
@@ -68,8 +74,6 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
     return getDocsByModule(activeModuleId)
   }, [activeModuleId])
 
-  // Search across all docs if typing in filter or global header search;
-  // otherwise display the selected module's grouped topics.
   const combinedQuery = (topicFilter || globalSearch).trim().toLowerCase()
   const displayedDocs = useMemo(() => {
     if (!combinedQuery) return moduleDocs
@@ -82,8 +86,8 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
   }, [combinedQuery, moduleDocs])
 
   const groupedSections = useMemo(() => groupBySection(displayedDocs), [displayedDocs])
+  const tocHeadings = useMemo(() => extractTocHeadings(markdown), [markdown])
 
-  // Previous / Next lesson within the current module
   const activeIndexInModule = activeDoc
     ? moduleDocs.findIndex((d) => d.path === activeDoc.path)
     : -1
@@ -93,12 +97,13 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
       ? moduleDocs[activeIndexInModule + 1]
       : null
 
-  // Fetch raw Markdown from GitHub whenever activeDoc changes
   useEffect(() => {
     if (!activeDoc) return
     let cancelled = false
     setLoading(true)
     setError('')
+    setReadPercent(0)
+    onRecordView?.(activeDoc)
 
     const rawUrl = `${RAW_BASE_URL}${encodeURI(activeDoc.path)}`
     fetch(rawUrl)
@@ -122,13 +127,25 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
     return () => {
       cancelled = true
     }
-  }, [activeDoc, reloadKey])
+  }, [activeDoc, reloadKey, onRecordView])
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const el = articleRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      const totalScrollable = Math.max(1, el.offsetHeight - window.innerHeight * 0.65)
+      const scrolled = Math.max(0, -rect.top + 80)
+      setReadPercent(Math.min(100, Math.round((scrolled / totalScrollable) * 100)))
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll()
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [markdown, loading])
 
   const selectDoc = (doc) => {
     const nextParams = {}
-    if (doc.moduleId !== '00_general') {
-      nextParams.module = doc.moduleId
-    }
+    if (doc.moduleId !== '00_general') nextParams.module = doc.moduleId
     nextParams.file = doc.path
     setSearchParams(nextParams)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -137,22 +154,23 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
   const selectModule = (modId) => {
     setTopicFilter('')
     setSearchParams({ module: modId })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const completedCountInModule = moduleDocs.filter((d) => isCompleted(d.path)).length
+  const doneInModule = moduleDocs.filter((d) => isCompleted(d.path)).length
   const docDone = activeDoc ? isCompleted(activeDoc.path) : false
 
   return (
-    <div className="space-y-4">
-      {/* Compact module switcher bar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs">
+    <div className="space-y-8">
+      {/* Module pill switcher */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => selectModule('00_general')}
-          className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+          className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition ${
             activeModuleId === '00_general'
-              ? 'bg-indigo-600 text-white'
-              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              ? 'bg-[#111111] text-white'
+              : 'bg-[#F4F4F2] text-[#525252] hover:bg-[#EAEAE6] hover:text-[#111111]'
           }`}
         >
           Start Here
@@ -164,57 +182,57 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
               key={mod.id}
               type="button"
               onClick={() => selectModule(mod.id)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition ${
                 active
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                  ? 'bg-[#111111] text-white'
+                  : 'bg-[#F4F4F2] text-[#525252] hover:bg-[#EAEAE6] hover:text-[#111111]'
               }`}
             >
-              <span className="mr-1 opacity-70">{mod.number}</span>
+              <span className="tabular-nums mr-1 opacity-70">{mod.number}</span>
               {mod.title}
             </button>
           )
         })}
       </div>
 
-      {/* Main split pane: topic tree + Markdown reader */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-        {/* Topic Explorer */}
-        <aside className="flex max-h-[calc(100vh-11rem)] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs lg:sticky lg:top-20">
-          <div className="border-b border-slate-100 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="truncate text-sm font-semibold text-slate-900">
-                {combinedQuery
-                  ? `Search Results (${displayedDocs.length})`
-                  : activeModule
-                  ? `Module ${activeModule.number}: ${activeModule.title}`
-                  : 'Getting Started'}
-              </h2>
+      {/* 3-Column Documentation Layout */}
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_190px]">
+        {/* Left index */}
+        <aside className="flex max-h-[calc(100vh-8rem)] flex-col overflow-hidden lg:sticky lg:top-20">
+          <div className="pb-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="eyebrow">
+                {combinedQuery ? `Results (${displayedDocs.length})` : activeModule ? `Module ${activeModule.number}` : 'Guide'}
+              </p>
               {!combinedQuery && (
-                <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                  {completedCountInModule}/{moduleDocs.length}
+                <span className="tabular-nums text-[11.5px] text-[#787875]">
+                  {doneInModule}/{moduleDocs.length}
                 </span>
               )}
             </div>
+            {!combinedQuery && activeModule && (
+              <h2 className="mt-1 text-[15px] font-semibold text-[#111111]">
+                {activeModule.title}
+              </h2>
+            )}
 
             <label className="relative mt-3 block">
-              <span className="sr-only">Filter topics</span>
-              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787875]" />
               <input
                 type="search"
                 value={topicFilter}
                 onChange={(e) => setTopicFilter(e.target.value)}
-                placeholder="Search all 179 topics..."
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                placeholder="Filter chapters..."
+                className="h-8.5 w-full rounded-full bg-[#F4F4F2] pl-8 pr-3 text-[12.5px] text-[#111111] placeholder:text-[#8E8E88] focus:outline-none focus:ring-2 focus:ring-[#111111]/10"
               />
             </label>
           </div>
 
-          <div className="flex-1 space-y-4 overflow-y-auto p-3">
+          <div className="flex-1 space-y-5 overflow-y-auto pt-3 pr-1">
             {groupedSections.length > 0 ? (
               groupedSections.map((group) => (
                 <div key={group.section}>
-                  <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <p className="px-2 pb-1.5 text-[11px] font-semibold text-[#787875]">
                     {group.section}
                   </p>
                   <ul className="space-y-0.5">
@@ -226,21 +244,19 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
                           <button
                             type="button"
                             onClick={() => selectDoc(doc)}
-                            className={`flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition ${
+                            className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition ${
                               isActive
-                                ? 'bg-indigo-50 font-semibold text-indigo-700'
-                                : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                ? 'bg-[#FDF2EC] font-medium text-[#D95D24]'
+                                : 'text-[#525252] hover:bg-[#F9F9F8] hover:text-[#111111]'
                             }`}
                           >
-                            {done ? (
-                              <CheckCircleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                            ) : (
-                              <FileTextIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                            {done && (
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D95D24]" />
                             )}
                             <span className="min-w-0 flex-1 break-words leading-snug">
                               {doc.title}
                               {combinedQuery && (
-                                <span className="mt-0.5 block text-[10px] font-normal text-slate-400">
+                                <span className="mt-0.5 block text-[10.5px] font-normal text-[#787875]">
                                   {doc.moduleId}
                                 </span>
                               )}
@@ -253,122 +269,116 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
                 </div>
               ))
             ) : (
-              <div className="px-3 py-8 text-center">
-                <p className="text-xs font-medium text-slate-600">No topics found</p>
+              <div className="px-2 py-6">
+                <p className="text-[12.5px] text-[#787875]">No chapters match.</p>
                 <button
                   type="button"
                   onClick={() => setTopicFilter('')}
-                  className="mt-2 text-xs font-semibold text-indigo-600 hover:underline"
+                  className="mt-1 text-[12px] font-medium text-[#D95D24] hover:underline"
                 >
-                  Clear search
+                  Clear filter
                 </button>
               </div>
             )}
           </div>
         </aside>
 
-        {/* Markdown Reader Panel */}
-        <article className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-8">
-          {/* Reader top action bar */}
+        {/* Clean white reading column */}
+        <article ref={articleRef} className="min-w-0">
           {activeDoc && (
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-indigo-600">
-                  {activeModule ? `Module ${activeModule.number}: ${activeModule.title}` : 'Course Guide'}
-                  {' · '}
-                  <span className="text-slate-500">{activeDoc.section}</span>
-                </p>
-                <p className="mt-0.5 truncate text-[11px] font-mono text-slate-400">
-                  {activeDoc.path}
-                </p>
-              </div>
+            <div className="mb-8 border-b border-[#EFEFEC] pb-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="eyebrow">
+                    {activeModule ? `${activeModule.number} · ${activeModule.title}` : 'Guide'} / {activeDoc.section}
+                  </p>
+                  <p className="mt-1.5 truncate font-mono text-[11.5px] text-[#787875]">
+                    {activeDoc.path}
+                    {!loading && <span className="ml-2">· {readPercent}% read</span>}
+                  </p>
+                </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  to={`/quizzes?ai=1&module=${encodeURIComponent(activeModuleId)}&file=${encodeURIComponent(activeDoc.path)}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200/80 transition hover:bg-indigo-100"
-                >
-                  AI Quiz
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => onToggleCompleted(activeDoc.path)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                    docDone
-                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100'
-                      : 'bg-slate-900 text-white hover:bg-indigo-600'
-                  }`}
-                >
-                  <CheckCircleIcon className="h-3.5 w-3.5" />
-                  {docDone ? 'Completed' : 'Mark Complete'}
-                </button>
-                <a
-                  href={`${GITHUB_BLOB_BASE_URL}${encodeURI(activeDoc.path)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-                >
-                  GitHub
-                  <ExternalLinkIcon className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </div>
-          )}
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <Link
+                    to={activeModule ? `/assessments?module=${encodeURIComponent(activeModule.id)}` : '/assessments'}
+                    className="inline-flex h-8 items-center rounded-full bg-[#F4F4F2] px-3 text-[12px] font-medium text-[#111111] transition hover:bg-[#EAEAE6]"
+                  >
+                    Take assessment
+                  </Link>
 
-          {/* Content states */}
-          {loading ? (
-            <div className="space-y-4 py-8">
-              <div className="h-8 w-2/3 animate-pulse rounded-lg bg-slate-100" />
-              <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
-              <div className="h-4 w-5/6 animate-pulse rounded bg-slate-100" />
-              <div className="h-4 w-4/5 animate-pulse rounded bg-slate-100" />
-              <div className="mt-6 h-32 w-full animate-pulse rounded-xl bg-slate-100" />
-            </div>
-          ) : error ? (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-6 text-center">
-              <p className="text-sm font-semibold text-rose-800">
-                Could not load this Markdown document
-              </p>
-              <p className="mt-1 text-xs text-rose-600">{error}</p>
-              <div className="mt-4 flex justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setReloadKey((k) => k + 1)}
-                  className="rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-600"
-                >
-                  Retry
-                </button>
-                {activeDoc && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleCompleted(activeDoc.path, activeDoc)}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium transition ${
+                      docDone
+                        ? 'bg-[#FDF2EC] text-[#D95D24]'
+                        : 'bg-[#111111] text-white hover:bg-[#2A2A2A]'
+                    }`}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {docDone ? 'Completed' : 'Mark complete'}
+                  </button>
+
                   <a
                     href={`${GITHUB_BLOB_BASE_URL}${encodeURI(activeDoc.path)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-50"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#787875] hover:bg-[#F4F4F2] hover:text-[#111111]"
+                    title="View on GitHub"
+                    aria-label="View on GitHub"
                   >
-                    Open on GitHub
+                    <ExternalLink className="h-3.5 w-3.5" />
                   </a>
-                )}
+                </div>
               </div>
+
+              <div className="mt-4 h-0.5 w-full overflow-hidden rounded-full bg-[#EFEFEC]">
+                <div
+                  className="h-full bg-[#D95D24] transition-all duration-150"
+                  style={{ width: `${loading ? 0 : readPercent}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {loading ? (
+            <div className="space-y-4 py-4">
+              <div className="h-8 w-2/3 animate-pulse rounded bg-[#F4F4F2]" />
+              <div className="h-4 w-full animate-pulse rounded bg-[#F4F4F2]" />
+              <div className="h-4 w-5/6 animate-pulse rounded bg-[#F4F4F2]" />
+              <div className="h-4 w-4/5 animate-pulse rounded bg-[#F4F4F2]" />
+            </div>
+          ) : error ? (
+            <div className="gb-card p-6 text-center">
+              <p className="text-[14px] font-medium text-[#111111]">Unable to load document</p>
+              <p className="mt-1 text-[13px] text-[#525252]">{error}</p>
+              <button
+                type="button"
+                onClick={() => setReloadKey((k) => k + 1)}
+                className="mt-4 rounded-full bg-[#111111] px-4 py-1.5 text-[12.5px] font-medium text-white"
+              >
+                Retry
+              </button>
             </div>
           ) : (
             <MarkdownViewer content={markdown} docPath={activeDoc?.path || ''} />
           )}
 
-          {/* Lesson footer navigation */}
           {(prevDoc || nextDoc) && !loading && (
-            <div className="mt-10 flex flex-col justify-between gap-3 border-t border-slate-200 pt-6 sm:flex-row">
+            <nav className="mt-12 grid grid-cols-1 gap-3 border-t border-[#EFEFEC] pt-6 sm:grid-cols-2">
               {prevDoc ? (
                 <button
                   type="button"
                   onClick={() => selectDoc(prevDoc)}
-                  className="rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-indigo-200 hover:bg-indigo-50/40"
+                  className="gb-card gb-card-hover flex items-center gap-3 px-4 py-3.5 text-left"
                 >
-                  <span className="block text-[11px] font-medium text-slate-400">
-                    &larr; Previous Lesson
-                  </span>
-                  <span className="mt-0.5 block text-sm font-semibold text-slate-800">
-                    {prevDoc.title}
-                  </span>
+                  <ArrowLeft className="h-4 w-4 shrink-0 text-[#787875]" />
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-[#787875]">Previous</span>
+                    <span className="block truncate text-[13.5px] font-medium text-[#111111]">
+                      {prevDoc.title}
+                    </span>
+                  </div>
                 </button>
               ) : (
                 <div />
@@ -378,39 +388,45 @@ export default function DocsPage({ globalSearch = '', isCompleted, onToggleCompl
                 <button
                   type="button"
                   onClick={() => selectDoc(nextDoc)}
-                  className="inline-flex items-center justify-between gap-4 rounded-xl bg-slate-900 px-4 py-3 text-left text-white transition hover:bg-indigo-600 sm:text-right"
+                  className="gb-card gb-card-hover flex items-center justify-between gap-3 px-4 py-3.5 text-right"
                 >
-                  <div>
-                    <span className="block text-[11px] font-medium text-slate-300">
-                      Next Lesson
-                    </span>
-                    <span className="mt-0.5 block text-sm font-semibold">
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-[11px] text-[#787875]">Next</span>
+                    <span className="block truncate text-[13.5px] font-medium text-[#111111]">
                       {nextDoc.title}
                     </span>
                   </div>
-                  <ArrowRightIcon className="h-4 w-4 shrink-0" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#787875]" />
                 </button>
               )}
-            </div>
+            </nav>
           )}
-
-          {/* Helpful dashboard return link */}
-          <div className="mt-6 flex items-center justify-between text-xs text-slate-400">
-            <Link to="/" className="font-medium text-slate-500 hover:text-indigo-600">
-              &larr; Back to Dashboard
-            </Link>
-            <Link
-              to={
-                activeModule
-                  ? `/quizzes?module=${activeModule.id}`
-                  : '/quizzes'
-              }
-              className="font-medium text-indigo-600 hover:text-indigo-700"
-            >
-              Take Module Quiz &rarr;
-            </Link>
-          </div>
         </article>
+
+        {/* Right TOC */}
+        <aside className="hidden xl:block">
+          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
+            <p className="eyebrow">On this page</p>
+            {tocHeadings.length > 0 ? (
+              <ul className="mt-3 space-y-2 border-l border-[#EFEFEC]">
+                {tocHeadings.slice(0, 24).map((h, i) => (
+                  <li key={`${h.id}-${i}`}>
+                    <a
+                      href={`#${h.id}`}
+                      className={`block border-l border-transparent py-0.5 text-[12.5px] leading-snug text-[#787875] transition hover:border-[#D95D24] hover:text-[#111111] ${
+                        h.level === 3 ? 'pl-4 text-[12px]' : 'pl-3'
+                      }`}
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-[12px] text-[#787875]">No subsections.</p>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   )

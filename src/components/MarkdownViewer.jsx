@@ -1,8 +1,116 @@
+import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { Check, Copy } from 'lucide-react'
 import { GITHUB_BLOB_BASE_URL, RAW_BASE_URL } from '../data/curriculumCatalog.js'
+import { slugifyHeading } from '../utils/assessmentMeta.js'
 
-// Resolve relative links or images inside GitHub markdown files.
+const KEYWORDS = new Set([
+  'import', 'from', 'export', 'default', 'const', 'let', 'var', 'function', 'return',
+  'if', 'else', 'elif', 'for', 'while', 'try', 'except', 'catch', 'finally', 'class',
+  'def', 'async', 'await', 'new', 'true', 'false', 'True', 'False', 'None', 'null',
+  'undefined', 'SELECT', 'FROM', 'WHERE', 'INSERT', 'INTO', 'CREATE', 'TABLE',
+  'GROUP', 'BY', 'HAVING', 'ORDER', 'LIMIT', 'JOIN', 'LEFT', 'RIGHT', 'ON', 'AS',
+  'AND', 'OR', 'NOT', 'VALUES', 'UPDATE', 'SET', 'DELETE', 'RUN', 'COPY',
+  'WORKDIR', 'CMD', 'ENTRYPOINT', 'EXPOSE', 'ENV', 'pip', 'git', 'docker', 'sudo',
+  'apt', 'cd', 'ls', 'mkdir', 'rm', 'cp', 'mv', 'grep', 'chmod', 'cat', 'echo', 'python', 'python3',
+])
+
+function highlightLine(line) {
+  const tokens = []
+  const pattern = /(#.*$|\/\/.*$|"[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b|--[A-Za-z0-9-]+|-[a-zA-Z]+)/g
+  let lastIndex = 0
+  let match
+
+  while ((match = pattern.exec(line)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({ text: line.slice(lastIndex, match.index), type: 'plain' })
+    }
+    const word = match[0]
+    if (word.startsWith('#') || word.startsWith('//')) tokens.push({ text: word, type: 'comment' })
+    else if (word.startsWith('"') || word.startsWith("'")) tokens.push({ text: word, type: 'string' })
+    else if (/^\d/.test(word)) tokens.push({ text: word, type: 'number' })
+    else if (word.startsWith('-')) tokens.push({ text: word, type: 'flag' })
+    else if (KEYWORDS.has(word)) tokens.push({ text: word, type: 'keyword' })
+    else tokens.push({ text: word, type: 'plain' })
+    lastIndex = pattern.lastIndex
+  }
+  if (lastIndex < line.length) tokens.push({ text: line.slice(lastIndex), type: 'plain' })
+  return tokens
+}
+
+const TOKEN_CLASSES = {
+  comment: 'text-[#8C8C87] italic',
+  string: 'text-[#15803D]',
+  number: 'text-[#B45309]',
+  flag: 'text-[#1D4ED8]',
+  keyword: 'text-[#D95D24] font-medium',
+  plain: 'text-[#111111]',
+}
+
+function CodeBlock({ code, language }) {
+  const [copied, setCopied] = useState(false)
+  const lines = code.replace(/\n$/, '').split('\n')
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // Ignore clipboard errors
+    }
+  }
+
+  return (
+    <div className="my-5 overflow-hidden rounded-xl border border-[#ECECE8] bg-[#F9F9F8]">
+      <div className="flex items-center justify-between border-b border-[#ECECE8] px-4 py-2">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#787875]">
+          {language || 'shell'}
+        </span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium text-[#525252] transition hover:bg-[#EAEAE6] hover:text-[#111111]"
+        >
+          {copied ? (
+            <>
+              <Check className="h-3 w-3 text-[#15803D]" />
+              Copied
+            </>
+          ) : (
+            <>
+              <Copy className="h-3 w-3" />
+              Copy
+            </>
+          )}
+        </button>
+      </div>
+      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-6">
+        <code>
+          {lines.map((line, idx) => (
+            <div key={idx} className="whitespace-pre">
+              {highlightLine(line).map((tok, tIdx) => (
+                <span key={tIdx} className={TOKEN_CLASSES[tok.type]}>
+                  {tok.text}
+                </span>
+              ))}
+              {line.length === 0 ? '\n' : null}
+            </div>
+          ))}
+        </code>
+      </pre>
+    </div>
+  )
+}
+
+function getNodeText(children) {
+  if (typeof children === 'string') return children
+  if (Array.isArray(children)) return children.map(getNodeText).join('')
+  if (children?.props?.children) return getNodeText(children.props.children)
+  return ''
+}
+
 function resolveRelativeUrl(url, docPath, isImage = false) {
   if (!url) return ''
   if (
@@ -14,58 +122,65 @@ function resolveRelativeUrl(url, docPath, isImage = false) {
   ) {
     return url
   }
-
   const baseDir = docPath.includes('/')
     ? docPath.slice(0, docPath.lastIndexOf('/') + 1)
     : ''
   const resolved = new URL(url, `${RAW_BASE_URL}${encodeURI(baseDir)}`)
   if (isImage) return resolved.href
-
-  // Convert raw link back to GitHub blob link for non-image references
   const repoRelPath = resolved.pathname.replace(/^\/datamonk-dev\/elearning\/main\//, '')
   return `${GITHUB_BLOB_BASE_URL}${repoRelPath}${resolved.hash}`
 }
 
-// Styled Markdown renderer using react-markdown + GitHub Flavored Markdown.
+// GitBook-clean Markdown typography with airy spacing and soft light code blocks.
 export default function MarkdownViewer({ content, docPath }) {
   return (
-    <div className="markdown-body max-w-none text-slate-800">
+    <div className="max-w-none text-[#111111]">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        urlTransform={(url, key) =>
-          resolveRelativeUrl(url, docPath, key === 'src')
-        }
+        urlTransform={(url, key) => resolveRelativeUrl(url, docPath, key === 'src')}
         components={{
           h1: ({ children }) => (
-            <h1 className="mb-5 border-b border-slate-200 pb-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="mb-6 text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] text-[#111111]">
               {children}
             </h1>
           ),
-          h2: ({ children }) => (
-            <h2 className="mb-3 mt-8 border-b border-slate-100 pb-2 text-xl font-semibold tracking-tight text-slate-900">
-              {children}
-            </h2>
-          ),
-          h3: ({ children }) => (
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
-              {children}
-            </h3>
-          ),
+          h2: ({ children }) => {
+            const id = slugifyHeading(getNodeText(children))
+            return (
+              <h2
+                id={id}
+                className="mb-3 mt-10 scroll-mt-24 text-[22px] font-semibold tracking-[-0.02em] text-[#111111]"
+              >
+                {children}
+              </h2>
+            )
+          },
+          h3: ({ children }) => {
+            const id = slugifyHeading(getNodeText(children))
+            return (
+              <h3
+                id={id}
+                className="mb-2 mt-7 scroll-mt-24 text-[17px] font-semibold tracking-[-0.01em] text-[#111111]"
+              >
+                {children}
+              </h3>
+            )
+          },
           h4: ({ children }) => (
-            <h4 className="mb-2 mt-5 text-base font-semibold text-slate-800">
+            <h4 className="mb-2 mt-5 text-[15px] font-semibold text-[#262626]">
               {children}
             </h4>
           ),
           p: ({ children }) => (
-            <p className="mb-4 text-[15px] leading-7 text-slate-700">{children}</p>
+            <p className="mb-4 text-[15px] leading-[1.7] text-[#3F3F3D]">{children}</p>
           ),
           ul: ({ children }) => (
-            <ul className="mb-4 list-disc space-y-1.5 pl-6 text-[15px] leading-7 text-slate-700">
+            <ul className="mb-4 list-disc space-y-1.5 pl-5 text-[15px] leading-[1.7] text-[#3F3F3D]">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="mb-4 list-decimal space-y-1.5 pl-6 text-[15px] leading-7 text-slate-700">
+            <ol className="mb-4 list-decimal space-y-1.5 pl-5 text-[15px] leading-[1.7] text-[#3F3F3D]">
               {children}
             </ol>
           ),
@@ -75,66 +190,68 @@ export default function MarkdownViewer({ content, docPath }) {
               href={href}
               target={href?.startsWith('#') ? undefined : '_blank'}
               rel={href?.startsWith('#') ? undefined : 'noreferrer'}
-              className="font-medium text-indigo-600 underline decoration-indigo-200 underline-offset-2 transition hover:text-indigo-800 hover:decoration-indigo-500"
+              className="font-medium text-[#D95D24] underline decoration-[#F0C6B1] underline-offset-2 transition hover:decoration-[#D95D24]"
             >
               {children}
             </a>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="my-4 rounded-r-xl border-l-4 border-indigo-400 bg-indigo-50/60 px-4 py-3 text-sm text-slate-700 [&>p:last-child]:mb-0">
+            <blockquote className="my-5 rounded-r-lg border-l-2 border-[#D95D24] bg-[#FDF2EC]/60 px-4 py-3 text-[14.5px] text-[#525252] [&>p:last-child]:mb-0">
               {children}
             </blockquote>
           ),
+          pre: ({ children }) => {
+            const codeChild = Array.isArray(children) ? children[0] : children
+            const className = codeChild?.props?.className || ''
+            const langMatch = className.match(/language-([\w-]+)/)
+            const rawCode = String(codeChild?.props?.children || '')
+            return <CodeBlock code={rawCode} language={langMatch?.[1] || ''} />
+          },
           code: ({ className, children, ...props }) => {
             const isBlock = Boolean(className) || String(children).includes('\n')
             if (isBlock) {
               return (
-                <code className={`font-mono text-[13px] leading-6 ${className || ''}`} {...props}>
+                <code className={className} {...props}>
                   {children}
                 </code>
               )
             }
             return (
               <code
-                className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[13px] font-medium text-indigo-700"
+                className="rounded-md bg-[#F4F4F2] px-1.5 py-0.5 font-mono text-[13px] text-[#111111]"
                 {...props}
               >
                 {children}
               </code>
             )
           },
-          pre: ({ children }) => (
-            <pre className="my-4 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900 p-4 text-slate-100 shadow-xs">
-              {children}
-            </pre>
-          ),
           table: ({ children }) => (
-            <div className="my-5 overflow-x-auto rounded-xl border border-slate-200">
-              <table className="w-full border-collapse text-left text-sm">
+            <div className="my-5 overflow-x-auto rounded-xl border border-[#ECECE8]">
+              <table className="w-full border-collapse text-left text-[13.5px]">
                 {children}
               </table>
             </div>
           ),
           thead: ({ children }) => (
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="bg-[#F9F9F8] text-[11.5px] font-semibold uppercase tracking-wide text-[#787875]">
               {children}
             </thead>
           ),
           th: ({ children }) => (
-            <th className="border-b border-slate-200 px-4 py-2.5">{children}</th>
+            <th className="border-b border-[#ECECE8] px-4 py-2.5">{children}</th>
           ),
           td: ({ children }) => (
-            <td className="border-b border-slate-100 px-4 py-2.5 text-slate-700">
+            <td className="border-b border-[#EFEFEC] px-4 py-2.5 text-[#3F3F3D]">
               {children}
             </td>
           ),
-          hr: () => <hr className="my-8 border-slate-200" />,
+          hr: () => <hr className="my-10 border-[#EFEFEC]" />,
           img: ({ src, alt }) => (
             <img
               src={src}
               alt={alt || ''}
               loading="lazy"
-              className="my-4 max-w-full rounded-xl border border-slate-200 shadow-xs"
+              className="my-5 max-w-full rounded-xl border border-[#ECECE8]"
             />
           ),
         }}
