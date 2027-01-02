@@ -127,7 +127,7 @@ export default function Sidebar({
                     collapsed ? 'justify-center' : ''
                   } ${
                     isActive
-                      ? 'bg-[#EDF3F0] text-[#14362B]'
+                      ? 'bg-[#F3F4F6] text-[#111827]'
                       : 'text-[#4F5854] hover:bg-[#F4F4F1] hover:text-[#141917]'
                   }`
                 }
@@ -136,13 +136,13 @@ export default function Sidebar({
                   <>
                     {isActive && !collapsed && (
                       <span
-                        className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#14362B]"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#111827]"
                         aria-hidden="true"
                       />
                     )}
                     <Icon
                       className={`h-4 w-4 shrink-0 ${
-                        isActive ? 'text-[#14362B]' : 'text-[#767E7A] group-hover:text-[#141917]'
+                        isActive ? 'text-[#111827]' : 'text-[#767E7A] group-hover:text-[#141917]'
                       }`}
                     />
                     {!collapsed && (
@@ -181,7 +181,7 @@ export default function Sidebar({
                     collapsed ? 'justify-center' : ''
                   } ${
                     isActive
-                      ? 'bg-[#EDF3F0] text-[#14362B]'
+                      ? 'bg-[#F3F4F6] text-[#111827]'
                       : 'text-[#4F5854] hover:bg-[#F4F4F1] hover:text-[#141917]'
                   }`
                 }
@@ -190,13 +190,13 @@ export default function Sidebar({
                   <>
                     {isActive && !collapsed && (
                       <span
-                        className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#14362B]"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#111827]"
                         aria-hidden="true"
                       />
                     )}
                     <Icon
                       className={`h-4 w-4 shrink-0 ${
-                        isActive ? 'text-[#14362B]' : 'text-[#767E7A] group-hover:text-[#141917]'
+                        isActive ? 'text-[#111827]' : 'text-[#767E7A] group-hover:text-[#141917]'
                       }`}
                     />
                     {!collapsed && (
@@ -238,7 +238,7 @@ export default function Sidebar({
             }`}
             title={collapsed ? profile?.name || 'Learner' : undefined}
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#14362B] text-[11px] font-semibold text-white">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#111827] text-[11px] font-semibold text-white">
               {initials}
             </div>
             {!collapsed && (

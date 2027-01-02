@@ -5,7 +5,7 @@ import { QUIZZES } from '../data/quizData.js'
 import { LEARNING_MODULES } from '../data/curriculumData.js'
 import { getAssessmentMeta } from '../utils/assessmentMeta.js'
 
-// GitBook-inspired text-first Assessments page with numbered #F9F9F8 blocks.
+// GitBook-inspired text-first Assessments page with numbered #F9FAFB blocks.
 export default function AssessmentsPage({
   globalSearch = '',
   quizAttempts = [],
@@ -74,10 +74,10 @@ export default function AssessmentsPage({
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-xl">
           <p className="eyebrow">Assessments</p>
-          <h2 className="mt-3 text-[36px] font-semibold leading-[1.12] tracking-[-0.03em] text-[#111111] sm:text-[42px]">
+          <h2 className="mt-3 text-[36px] font-semibold leading-[1.12] tracking-[-0.03em] text-[#1F2937] sm:text-[42px]">
             Check what you know
           </h2>
-          <p className="mt-3 text-[15.5px] leading-[1.6] text-[#525252] tabular-nums">
+          <p className="mt-3 text-[15.5px] leading-[1.6] text-[#4B5563] tabular-nums">
             {passedCount} of {QUIZZES.length} passed so far. Short timed multiple-choice checks with full explanations after submission.
           </p>
         </div>
@@ -90,8 +90,8 @@ export default function AssessmentsPage({
           onClick={() => setSearchParams({})}
           className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition ${
             moduleParam === 'All'
-              ? 'bg-[#111111] text-white'
-              : 'bg-[#F4F4F2] text-[#525252] hover:bg-[#EAEAE6] hover:text-[#111111]'
+              ? 'bg-[#1F2937] text-white'
+              : 'bg-[#F3F4F6] text-[#4B5563] hover:bg-[#E5E7EB] hover:text-[#1F2937]'
           }`}
         >
           All ({QUIZZES.length})
@@ -103,8 +103,8 @@ export default function AssessmentsPage({
             onClick={() => setSearchParams({ module: mod.id })}
             className={`rounded-full px-3 py-1.5 text-[12.5px] font-medium transition ${
               moduleParam === mod.id
-                ? 'bg-[#111111] text-white'
-                : 'bg-[#F4F4F2] text-[#525252] hover:bg-[#EAEAE6] hover:text-[#111111]'
+                ? 'bg-[#1F2937] text-white'
+                : 'bg-[#F3F4F6] text-[#4B5563] hover:bg-[#E5E7EB] hover:text-[#1F2937]'
             }`}
           >
             {mod.number} {mod.title}
@@ -128,10 +128,10 @@ export default function AssessmentsPage({
                 className="gb-card flex min-h-[265px] flex-col justify-between p-7"
               >
                 <div className="flex items-center justify-between text-[12px]">
-                  <span className="tabular-nums font-semibold text-[#D95D24]">
+                  <span className="tabular-nums font-semibold text-[#111827]">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <span className="tabular-nums text-[#787875]">
+                  <span className="tabular-nums text-[#6B7280]">
                     {bestPct === null
                       ? meta.difficulty
                       : bestPct >= 75
@@ -141,17 +141,17 @@ export default function AssessmentsPage({
                 </div>
 
                 <div className="pt-10">
-                  <p className="text-[12px] text-[#787875]">
+                  <p className="text-[12px] text-[#6B7280]">
                     {mod ? `${mod.number} ${mod.title}` : quiz.moduleId}
                   </p>
-                  <h3 className="mt-1 text-[19px] font-semibold tracking-[-0.015em] text-[#111111]">
+                  <h3 className="mt-1 text-[19px] font-semibold tracking-[-0.015em] text-[#1F2937]">
                     {quiz.title}
                   </h3>
-                  <p className="mt-2 text-[13.5px] leading-[1.58] text-[#525252]">
+                  <p className="mt-2 text-[13.5px] leading-[1.58] text-[#4B5563]">
                     {quiz.description}
                   </p>
                   <div className="mt-5 flex items-center justify-between gap-3">
-                    <span className="tabular-nums text-[12px] text-[#787875]">
+                    <span className="tabular-nums text-[12px] text-[#6B7280]">
                       {meta.questionCount} Qs · {meta.estimatedMinutes} min
                       {attemptCount > 0 ? ` · ×${attemptCount}` : ''}
                     </span>
@@ -160,8 +160,8 @@ export default function AssessmentsPage({
                       onClick={() => startQuiz(quiz)}
                       className={`inline-flex h-8.5 items-center rounded-full px-4 text-[12.5px] font-medium transition ${
                         bestPct !== null
-                          ? 'bg-white text-[#111111] ring-1 ring-[#E5E5E0] hover:bg-[#F4F4F2]'
-                          : 'bg-[#111111] text-white hover:bg-[#2A2A2A]'
+                          ? 'bg-white text-[#1F2937] ring-1 ring-[#D1D5DB] hover:bg-[#F3F4F6]'
+                          : 'bg-[#1F2937] text-white hover:bg-[#374151]'
                       }`}
                     >
                       {bestPct !== null ? 'Retake' : 'Start'}
@@ -174,11 +174,11 @@ export default function AssessmentsPage({
         </div>
       ) : (
         <div className="gb-card p-10 text-center">
-          <p className="text-[15px] font-medium text-[#111111]">No matching assessments</p>
+          <p className="text-[15px] font-medium text-[#1F2937]">No matching assessments</p>
           <button
             type="button"
             onClick={() => setSearchParams({})}
-            className="mt-4 rounded-full bg-[#111111] px-4 py-2 text-[13px] font-medium text-white"
+            className="mt-4 rounded-full bg-[#1F2937] px-4 py-2 text-[13px] font-medium text-white"
           >
             Show all
           </button>

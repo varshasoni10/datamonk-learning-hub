@@ -45,7 +45,7 @@ export default function ModuleCard({ module }) {
 
       {/* Card body */}
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="font-display text-[21px] font-medium leading-snug tracking-[-0.015em] text-[#17211D] transition-colors group-hover:text-[#16302B]">
+        <h3 className="font-display text-[21px] font-medium leading-snug tracking-[-0.015em] text-[#17211D] transition-colors group-hover:text-[#111827]">
           {module.title}
         </h3>
         <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[#5C6661]">
@@ -88,7 +88,7 @@ export default function ModuleCard({ module }) {
                 className="h-full rounded-full transition-all duration-500"
                 style={{
                   width: `${progressPercent}%`,
-                  backgroundColor: isComplete ? '#16A34A' : theme.spine,
+                  backgroundColor: isComplete ? '#111827' : theme.spine,
                 }}
               />
             </div>
@@ -100,7 +100,7 @@ export default function ModuleCard({ module }) {
           <div className="mt-4 flex items-center gap-2 border-t border-[#F0EDE6] pt-4">
             <Link
               to={`/docs?module=${module.id}`}
-              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#16302B] px-3.5 text-[12.5px] font-medium text-[#F6F5F1] transition hover:bg-[#21443D]"
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#111827] px-3.5 text-[12.5px] font-medium text-[#F6F5F1] transition hover:bg-[#1F2937]"
             >
               Read module
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />

@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { Menu, Search, X } from 'lucide-react'
 
-const CENTER_NAV = [
+const NAV_LINKS = [
+  { to: '/paths', label: 'All Paths' },
   { to: '/', label: 'Overview', end: true },
-  { to: '/paths', label: 'Curriculum' },
   { to: '/docs', label: 'Docs' },
   { to: '/assessments', label: 'Assessments' },
   { to: '/progress', label: 'Progress' },
 ]
 
-// Airy GitBook-inspired top navigation bar with centered links,
-// soft pill actions, and working Cmd/Ctrl+K search.
+// Top navigation bar styled after The Odin Project:
+// crisp white bar, border-b gray-200, right-aligned links with gold (#CE973E) active underline,
+// and black primary CTA button.
 export default function TopNav({ searchQuery, onSearchChange }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -34,92 +35,109 @@ export default function TopNav({ searchQuery, onSearchChange }) {
   }, [])
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#EFEFEC] bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-8">
-        {/* Left: Real Data Monk mark + clean wordmark */}
-        <Link to="/" className="flex shrink-0 items-center gap-2.5">
+    <header className="sticky top-0 z-30 border-b border-gray-200 bg-white">
+      <div className="mx-auto flex h-[65px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
+        {/* Left: Brand logo + wordmark */}
+        <Link to="/paths" className="flex shrink-0 items-center gap-2.5 sm:gap-3">
           <img
             src="/datamonk-mark.png"
             alt="DataMonk"
-            className="h-7 w-7 shrink-0 object-contain"
+            className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9"
           />
-          <span className="text-[14px] font-bold tracking-[0.04em] text-[#111111]">
-            DATA <span className="text-[#5B35D5]">MONK</span>
+          <span className="text-[14px] font-bold tracking-[0.06em] text-gray-900 uppercase sm:text-[15px]">
+            Data Monk
           </span>
         </Link>
 
-        {/* Center navigation */}
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
-          {CENTER_NAV.map(({ to, label, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `rounded-full px-3 py-1.5 text-[13.5px] font-medium transition ${
-                  isActive
-                    ? 'bg-[#F4F4F2] text-[#111111]'
-                    : 'text-[#525252] hover:text-[#111111]'
-                }`
-              }
-            >
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        {/* Right: Desktop navigation links + search + primary teal button */}
+        <div className="hidden items-center md:ml-6 md:flex">
+          <nav className="flex items-center space-x-6 lg:space-x-8" aria-label="Primary">
+            {NAV_LINKS.map(({ to, label, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `inline-flex items-center border-b-2 px-1 py-2 text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'border-[#CE973E] text-gray-900'
+                      : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-800'
+                  }`
+                }
+              >
+                {label}
+              </NavLink>
+            ))}
 
-        {/* Right actions: GitBook pill rhythm */}
-        <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSearchOpen((prev) => !prev)
+                setTimeout(() => inputRef.current?.focus(), 20)
+              }}
+              className="inline-flex items-center justify-center rounded-md px-2.5 py-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
+              aria-label="Search curriculum (Ctrl+K)"
+              title="Search (⌘K / Ctrl+K)"
+            >
+              <Search className="h-5 w-5" strokeWidth={1.75} />
+            </button>
+
+            <Link
+              to="/docs?module=01_foundation"
+              className="odin-btn !min-w-0 !px-4 !py-2 bg-gray-900 text-sm text-white hover:bg-gray-800"
+            >
+              Get Started
+            </Link>
+          </nav>
+        </div>
+
+        {/* Mobile menu button */}
+        <div className="flex items-center gap-2 md:hidden">
           <button
             type="button"
             onClick={() => {
+              setMobileOpen(false)
               setSearchOpen((prev) => !prev)
               setTimeout(() => inputRef.current?.focus(), 20)
             }}
-            className="hidden h-8.5 items-center gap-2 rounded-full bg-[#F4F4F2] px-3 text-[12.5px] font-medium text-[#525252] transition hover:bg-[#EAEAE6] hover:text-[#111111] sm:inline-flex"
-            aria-label="Search handbook"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+            aria-label="Search curriculum"
           >
-            <Search className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">Search</span>
-            <kbd className="font-mono text-[10px] text-[#787875]">⌘K</kbd>
+            <Search className="h-5 w-5" />
           </button>
-
-          <Link
-            to="/docs?module=01_foundation"
-            className="hidden h-8.5 items-center rounded-full bg-[#111111] px-4 text-[13px] font-medium text-white transition hover:bg-[#2A2A2A] md:inline-flex"
-          >
-            Start reading
-          </Link>
 
           <button
             type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full text-[#525252] hover:bg-[#F4F4F2] lg:hidden"
+            onClick={() => {
+              setSearchOpen(false)
+              setMobileOpen((prev) => !prev)
+            }}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-800"
             aria-label="Toggle navigation"
           >
-            {mobileOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
 
       {/* Expandable clean search bar */}
       {searchOpen && (
-        <div className="border-t border-[#EFEFEC] bg-white px-5 py-3 sm:px-8">
-          <div className="mx-auto flex max-w-[1160px] items-center gap-2">
-            <Search className="h-4 w-4 shrink-0 text-[#787875]" />
+        <div className="border-t border-gray-200 bg-white px-4 py-3 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[1440px] items-center gap-3">
+            <Search className="h-4 w-4 shrink-0 text-gray-400" />
             <input
               ref={inputRef}
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search modules, documentation, or quizzes..."
-              className="w-full bg-transparent text-[14px] text-[#111111] placeholder:text-[#9A9A95] focus:outline-none"
+              placeholder="Search learning paths, documentation, or assessments..."
+              className="w-full bg-transparent text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
-                className="text-[12px] font-medium text-[#787875] hover:text-[#111111]"
+                className="text-xs font-medium text-gray-500 hover:text-gray-900"
               >
                 Clear
               </button>
@@ -127,7 +145,7 @@ export default function TopNav({ searchQuery, onSearchChange }) {
             <button
               type="button"
               onClick={() => setSearchOpen(false)}
-              className="rounded-full px-2.5 py-1 text-[12px] font-medium text-[#525252] hover:bg-[#F4F4F2]"
+              className="rounded-md px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100"
             >
               Done
             </button>
@@ -137,36 +155,35 @@ export default function TopNav({ searchQuery, onSearchChange }) {
 
       {/* Mobile navigation drawer */}
       {mobileOpen && (
-        <div className="border-t border-[#EFEFEC] bg-white px-5 py-4 lg:hidden">
-          <div className="mb-3 flex items-center gap-2 rounded-full bg-[#F4F4F2] px-3.5 py-2">
-            <Search className="h-4 w-4 text-[#787875]" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search handbook..."
-              className="w-full bg-transparent text-[13.5px] text-[#111111] placeholder:text-[#8E8E88] focus:outline-none"
-            />
-          </div>
-
-          <nav className="flex flex-col space-y-1">
-            {CENTER_NAV.map(({ to, label, end }) => (
+        <div className="border-t border-gray-200 bg-white px-4 py-4 md:hidden">
+          <nav className="flex flex-col space-y-1" aria-label="Mobile">
+            {NAV_LINKS.map(({ to, label, end }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={end}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-[14px] font-medium transition ${
+                  `rounded-md border-l-4 px-3 py-2.5 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-[#F4F4F2] text-[#111111]'
-                      : 'text-[#525252] hover:bg-[#F9F9F8] hover:text-[#111111]'
+                      ? 'border-[#CE973E] bg-gray-50 text-gray-900'
+                      : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                   }`
                 }
               >
                 {label}
               </NavLink>
             ))}
+
+            <div className="pt-3">
+              <Link
+                to="/docs?module=01_foundation"
+                onClick={() => setMobileOpen(false)}
+                className="odin-btn w-full bg-gray-900 text-white hover:bg-gray-800"
+              >
+                Get Started
+              </Link>
+            </div>
           </nav>
         </div>
       )}

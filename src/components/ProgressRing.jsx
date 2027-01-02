@@ -4,7 +4,7 @@ export default function ProgressRing({
   size = 64,
   strokeWidth = 5,
   trackColor = 'rgba(22, 48, 43, 0.1)',
-  progressColor = '#16302B',
+  progressColor = '#111827',
   labelClassName = 'text-[13px] font-semibold text-[#17211D]',
   showLabel = true,
 }) {

@@ -40,12 +40,12 @@ function highlightLine(line) {
 }
 
 const TOKEN_CLASSES = {
-  comment: 'text-[#8C8C87] italic',
-  string: 'text-[#15803D]',
+  comment: 'text-[#9CA3AF] italic',
+  string: 'text-[#111827]',
   number: 'text-[#B45309]',
   flag: 'text-[#1D4ED8]',
-  keyword: 'text-[#D95D24] font-medium',
-  plain: 'text-[#111111]',
+  keyword: 'text-[#111827] font-medium',
+  plain: 'text-[#1F2937]',
 }
 
 function CodeBlock({ code, language }) {
@@ -63,19 +63,19 @@ function CodeBlock({ code, language }) {
   }
 
   return (
-    <div className="my-5 overflow-hidden rounded-xl border border-[#ECECE8] bg-[#F9F9F8]">
-      <div className="flex items-center justify-between border-b border-[#ECECE8] px-4 py-2">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#787875]">
+    <div className="my-5 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F9FAFB]">
+      <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-2">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6B7280]">
           {language || 'shell'}
         </span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium text-[#525252] transition hover:bg-[#EAEAE6] hover:text-[#111111]"
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium text-[#4B5563] transition hover:bg-[#E5E7EB] hover:text-[#1F2937]"
         >
           {copied ? (
             <>
-              <Check className="h-3 w-3 text-[#15803D]" />
+              <Check className="h-3 w-3 text-[#111827]" />
               Copied
             </>
           ) : (
@@ -134,13 +134,13 @@ function resolveRelativeUrl(url, docPath, isImage = false) {
 // GitBook-clean Markdown typography with airy spacing and soft light code blocks.
 export default function MarkdownViewer({ content, docPath }) {
   return (
-    <div className="max-w-none text-[#111111]">
+    <div className="max-w-none break-words text-[#1F2937]">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         urlTransform={(url, key) => resolveRelativeUrl(url, docPath, key === 'src')}
         components={{
           h1: ({ children }) => (
-            <h1 className="mb-6 text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] text-[#111111]">
+            <h1 className="mb-5 text-[26px] font-semibold leading-[1.18] tracking-[-0.03em] text-[#1F2937] sm:mb-6 sm:text-[32px]">
               {children}
             </h1>
           ),
@@ -149,7 +149,7 @@ export default function MarkdownViewer({ content, docPath }) {
             return (
               <h2
                 id={id}
-                className="mb-3 mt-10 scroll-mt-24 text-[22px] font-semibold tracking-[-0.02em] text-[#111111]"
+                className="mb-3 mt-8 scroll-mt-24 text-[20px] font-semibold tracking-[-0.02em] text-[#1F2937] sm:mt-10 sm:text-[22px]"
               >
                 {children}
               </h2>
@@ -160,7 +160,7 @@ export default function MarkdownViewer({ content, docPath }) {
             return (
               <h3
                 id={id}
-                className="mb-2 mt-7 scroll-mt-24 text-[17px] font-semibold tracking-[-0.01em] text-[#111111]"
+                className="mb-2 mt-7 scroll-mt-24 text-[17px] font-semibold tracking-[-0.01em] text-[#1F2937]"
               >
                 {children}
               </h3>
@@ -172,15 +172,15 @@ export default function MarkdownViewer({ content, docPath }) {
             </h4>
           ),
           p: ({ children }) => (
-            <p className="mb-4 text-[15px] leading-[1.7] text-[#3F3F3D]">{children}</p>
+            <p className="mb-4 text-[15px] leading-[1.7] text-[#374151]">{children}</p>
           ),
           ul: ({ children }) => (
-            <ul className="mb-4 list-disc space-y-1.5 pl-5 text-[15px] leading-[1.7] text-[#3F3F3D]">
+            <ul className="mb-4 list-disc space-y-1.5 pl-5 text-[15px] leading-[1.7] text-[#374151]">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="mb-4 list-decimal space-y-1.5 pl-5 text-[15px] leading-[1.7] text-[#3F3F3D]">
+            <ol className="mb-4 list-decimal space-y-1.5 pl-5 text-[15px] leading-[1.7] text-[#374151]">
               {children}
             </ol>
           ),
@@ -190,13 +190,13 @@ export default function MarkdownViewer({ content, docPath }) {
               href={href}
               target={href?.startsWith('#') ? undefined : '_blank'}
               rel={href?.startsWith('#') ? undefined : 'noreferrer'}
-              className="font-medium text-[#D95D24] underline decoration-[#F0C6B1] underline-offset-2 transition hover:decoration-[#D95D24]"
+              className="break-words font-medium text-[#111827] underline decoration-[#D1D5DB] underline-offset-2 transition hover:decoration-[#111827]"
             >
               {children}
             </a>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="my-5 rounded-r-lg border-l-2 border-[#D95D24] bg-[#FDF2EC]/60 px-4 py-3 text-[14.5px] text-[#525252] [&>p:last-child]:mb-0">
+            <blockquote className="my-5 rounded-r-lg border-l-2 border-[#111827] bg-[#F3F4F6]/60 px-4 py-3 text-[14.5px] text-[#4B5563] [&>p:last-child]:mb-0">
               {children}
             </blockquote>
           ),
@@ -218,7 +218,7 @@ export default function MarkdownViewer({ content, docPath }) {
             }
             return (
               <code
-                className="rounded-md bg-[#F4F4F2] px-1.5 py-0.5 font-mono text-[13px] text-[#111111]"
+                className="rounded-md bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[13px] text-[#1F2937]"
                 {...props}
               >
                 {children}
@@ -226,32 +226,32 @@ export default function MarkdownViewer({ content, docPath }) {
             )
           },
           table: ({ children }) => (
-            <div className="my-5 overflow-x-auto rounded-xl border border-[#ECECE8]">
+            <div className="my-5 overflow-x-auto rounded-xl border border-[#E5E7EB]">
               <table className="w-full border-collapse text-left text-[13.5px]">
                 {children}
               </table>
             </div>
           ),
           thead: ({ children }) => (
-            <thead className="bg-[#F9F9F8] text-[11.5px] font-semibold uppercase tracking-wide text-[#787875]">
+            <thead className="bg-[#F9FAFB] text-[11.5px] font-semibold uppercase tracking-wide text-[#6B7280]">
               {children}
             </thead>
           ),
           th: ({ children }) => (
-            <th className="border-b border-[#ECECE8] px-4 py-2.5">{children}</th>
+            <th className="border-b border-[#E5E7EB] px-4 py-2.5">{children}</th>
           ),
           td: ({ children }) => (
-            <td className="border-b border-[#EFEFEC] px-4 py-2.5 text-[#3F3F3D]">
+            <td className="border-b border-[#E5E7EB] px-4 py-2.5 text-[#374151]">
               {children}
             </td>
           ),
-          hr: () => <hr className="my-10 border-[#EFEFEC]" />,
+          hr: () => <hr className="my-10 border-[#E5E7EB]" />,
           img: ({ src, alt }) => (
             <img
               src={src}
               alt={alt || ''}
               loading="lazy"
-              className="my-5 max-w-full rounded-xl border border-[#ECECE8]"
+              className="my-5 max-w-full rounded-xl border border-[#E5E7EB]"
             />
           ),
         }}

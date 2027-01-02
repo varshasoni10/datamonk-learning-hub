@@ -33,7 +33,7 @@ export default function WeeklyActivityChart({ activityLog = [] }) {
 
   return (
     <div>
-      <div className="flex h-28 items-end justify-between gap-2.5 border-b border-[#EFEFEC] pb-2">
+      <div className="flex h-28 items-end justify-between gap-2.5 border-b border-[#E5E7EB] pb-2">
         {days.map((day) => {
           const pct = day.count > 0 ? Math.max(16, Math.round((day.count / maxCount) * 100)) : 6
           return (
@@ -42,7 +42,7 @@ export default function WeeklyActivityChart({ activityLog = [] }) {
               className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5"
               title={`${day.fullLabel}: ${day.count} ${day.count === 1 ? 'action' : 'actions'}`}
             >
-              <span className="tabular-nums text-[10px] font-medium text-[#525252] opacity-0 transition group-hover:opacity-100">
+              <span className="tabular-nums text-[10px] font-medium text-[#4B5563] opacity-0 transition group-hover:opacity-100">
                 {day.count}
               </span>
               <div className="flex w-full flex-1 items-end justify-center">
@@ -50,9 +50,9 @@ export default function WeeklyActivityChart({ activityLog = [] }) {
                   className={`w-full max-w-[28px] rounded-t transition-colors ${
                     day.count > 0
                       ? day.isToday
-                        ? 'bg-[#D95D24]'
-                        : 'bg-[#111111]'
-                      : 'bg-[#ECECE8]'
+                        ? 'bg-[#111827]'
+                        : 'bg-[#1F2937]'
+                      : 'bg-[#E5E7EB]'
                   }`}
                   style={{ height: `${pct}%` }}
                 />
@@ -67,7 +67,7 @@ export default function WeeklyActivityChart({ activityLog = [] }) {
           <span
             key={day.key}
             className={`flex-1 text-center text-[11px] ${
-              day.isToday ? 'font-semibold text-[#111111]' : 'text-[#787875]'
+              day.isToday ? 'font-semibold text-[#1F2937]' : 'text-[#6B7280]'
             }`}
           >
             {day.label}
@@ -75,10 +75,10 @@ export default function WeeklyActivityChart({ activityLog = [] }) {
         ))}
       </div>
 
-      <p className="mt-4 text-[12.5px] text-[#787875] tabular-nums">
+      <p className="mt-4 text-[12.5px] text-[#6B7280] tabular-nums">
         {totalWeek > 0 ? (
           <>
-            <strong className="font-medium text-[#111111]">{totalWeek}</strong>{' '}
+            <strong className="font-medium text-[#1F2937]">{totalWeek}</strong>{' '}
             {totalWeek === 1 ? 'action' : 'actions'} logged over the past 7 days
           </>
         ) : (

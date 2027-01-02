@@ -21,7 +21,7 @@ export default function QuizCard({ quiz, moduleInfo, bestAttempt, attemptCount, 
         {bestPercent === null ? (
           <span className="text-[11px] font-medium text-[#7A847F]">Not started</span>
         ) : bestPercent >= 75 ? (
-          <span className="font-mono tabular-nums rounded-full bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#15803D] ring-1 ring-[#BBF7D0]">
+          <span className="font-mono tabular-nums rounded-full bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#111827] ring-1 ring-[#D1D5DB]">
             {bestPercent}%
           </span>
         ) : (
@@ -59,7 +59,7 @@ export default function QuizCard({ quiz, moduleInfo, bestAttempt, attemptCount, 
               className={`inline-flex h-8.5 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition ${
                 bestPercent !== null
                   ? 'border border-[#DDD9CE] bg-white text-[#17211D] hover:bg-[#F6F5F1]'
-                  : 'bg-[#16302B] text-[#F6F5F1] hover:bg-[#21443D]'
+                  : 'bg-[#111827] text-[#F6F5F1] hover:bg-[#1F2937]'
               }`}
             >
               {bestPercent !== null ? 'Retake' : 'Start quiz'}

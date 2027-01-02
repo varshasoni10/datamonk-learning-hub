@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { CURRICULUM_DOCS } from '../data/curriculumCatalog.js'
 import { LEARNING_MODULES } from '../data/curriculumData.js'
 
-// Clean proportional 9-segment curriculum progress indicator in the GitBook palette.
+// Clean proportional 9-segment curriculum progress indicator styled in The Odin Project teal palette.
 export default function CurriculumStrip({ completedPaths = [], activeModuleId = null }) {
   const navigate = useNavigate()
   const [hoveredId, setHoveredId] = useState(null)
@@ -37,14 +37,14 @@ export default function CurriculumStrip({ completedPaths = [], activeModuleId = 
               onBlur={() => setHoveredId(null)}
               onClick={() => navigate(`/docs?module=${seg.id}`)}
               style={{ flexGrow: seg.docCount }}
-              className={`h-full min-w-[10px] overflow-hidden rounded-full bg-[#ECECE8] transition-colors ${
-                isFocused ? 'bg-[#DEDED8]' : 'hover:bg-[#E2E2DC]'
+              className={`h-full min-w-[10px] overflow-hidden rounded-full bg-gray-200 transition-colors ${
+                isFocused ? 'bg-gray-300' : 'hover:bg-gray-300'
               }`}
               title={`${seg.number}. ${seg.title}: ${seg.done}/${seg.docCount} docs (${seg.pct}%)`}
               aria-label={`Open ${seg.title}: ${seg.done} of ${seg.docCount} completed`}
             >
               <span
-                className="block h-full rounded-full bg-[#D95D24] transition-all duration-300"
+                className="block h-full rounded-full bg-[#111827] transition-all duration-300"
                 style={{ width: `${seg.pct}%` }}
               />
             </button>
@@ -52,18 +52,18 @@ export default function CurriculumStrip({ completedPaths = [], activeModuleId = 
         })}
       </div>
 
-      <div className="mt-2.5 flex min-h-[18px] flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#787875]">
+      <div className="mt-2.5 flex min-h-[18px] flex-wrap items-center justify-between gap-2 text-[12.5px] text-gray-500">
         {focused ? (
-          <p className="tabular-nums text-[#111111]">
-            <span className="font-semibold text-[#D95D24]">{focused.number}</span>{' '}
+          <p className="tabular-nums text-gray-800">
+            <span className="font-semibold text-[#111827]">{focused.number}</span>{' '}
             <span className="font-medium">{focused.title}</span>
-            <span className="mx-1.5 text-[#D8D8D3]">·</span>
-            <span className="text-[#525252]">
+            <span className="mx-1.5 text-gray-300">·</span>
+            <span className="text-gray-500">
               {focused.done} of {focused.docCount} docs ({focused.pct}%)
             </span>
           </p>
         ) : (
-          <p>Click any segment to jump directly into that module</p>
+          <p>Click any segment to jump directly into that path</p>
         )}
       </div>
     </div>

@@ -3,9 +3,9 @@
 
 export const MODULE_THEMES = {
   '01_foundation': {
-    spine: '#16302B',
+    spine: '#111827',
     softBg: '#EAF1EE',
-    text: '#16302B',
+    text: '#111827',
     dot: '#1F5146',
     tag: 'Core',
   },
@@ -68,9 +68,9 @@ export const MODULE_THEMES = {
 }
 
 const DEFAULT_THEME = {
-  spine: '#16302B',
+  spine: '#111827',
   softBg: '#EAF1EE',
-  text: '#16302B',
+  text: '#111827',
   dot: '#1F5146',
   tag: 'Track',
 }

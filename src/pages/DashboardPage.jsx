@@ -1,22 +1,46 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import CurriculumStrip from '../components/CurriculumStrip.jsx'
-import WeeklyActivityChart from '../components/WeeklyActivityChart.jsx'
+import {
+  Activity,
+  BookOpen,
+  CheckCircle2,
+  ClipboardCheck,
+  Code2,
+  Compass,
+  Terminal,
+} from 'lucide-react'
+import PathBadge from '../components/PathBadge.jsx'
 import { CURRICULUM_DOCS } from '../data/curriculumCatalog.js'
 import { LEARNING_MODULES, REPO_INFO } from '../data/curriculumData.js'
 import { QUIZZES } from '../data/quizData.js'
-import { formatRelativeTime, getAssessmentMeta } from '../utils/assessmentMeta.js'
 
-const ACTIVITY_VERB = {
-  doc_completed: 'Completed',
-  quiz_submitted: 'Submitted',
-  bookmark_added: 'Saved',
-  ai_quiz_created: 'Created quiz',
-}
+const HOW_IT_WORKS = [
+  {
+    title: 'Learn',
+    description:
+      'Follow 9 structured paths and 179 curated Markdown guides — from Linux and Git foundations through data pipelines, DevOps, and generative AI.',
+    Icon: BookOpen,
+    ring: 'border-[#CE973E]/60 bg-[#FBF6EC] text-[#A9792B]',
+  },
+  {
+    title: 'Build',
+    description:
+      'Run terminal commands locally, write Python APIs and SQL pipelines, containerize services, and reinforce every chapter by building real workflows.',
+    Icon: Terminal,
+    ring: 'border-gray-800/30 bg-gray-100 text-[#111827]',
+  },
+  {
+    title: 'Verify',
+    description:
+      'Test your understanding with short timed assessments, review detailed answer explanations, and track your completion across every track.',
+    Icon: CheckCircle2,
+    ring: 'border-[#CE973E]/60 bg-[#FBF6EC] text-[#A9792B]',
+  },
+]
 
-// GitBook-inspired pure-white, text-first Overview page.
-// Zero images, generous breathing room, burnt-orange eyebrow labels,
-// tight expressive headings, and serene #F9F9F8 numbered curriculum blocks.
+// Odin-inspired homepage cadence tailored for DataMonk Learning Hub:
+// alternating white -> gray-50 -> gray-100 -> gradient bands in DataMonk's
+// black (#111827), charcoal (#1F2937), warm gold (#A9792B / #CE973E), and white palette.
 export default function DashboardPage({
   profile,
   completedPaths = [],
@@ -38,17 +62,13 @@ export default function DashboardPage({
     })
   }, [completedPaths])
 
-  const completedModulesCount = modulesWithProgress.filter(
-    (m) => m.docCount > 0 && m.done >= m.docCount,
-  ).length
-
   const attemptedQuizIds = useMemo(
     () => new Set(quizAttempts.map((a) => a.quizId)),
     [quizAttempts],
   )
 
-  const upcomingAssessments = useMemo(
-    () => QUIZZES.filter((q) => !attemptedQuizIds.has(q.id)).slice(0, 4),
+  const nextQuiz = useMemo(
+    () => QUIZZES.find((q) => !attemptedQuizIds.has(q.id)) || QUIZZES[0] || null,
     [attemptedQuizIds],
   )
 
@@ -59,246 +79,236 @@ export default function DashboardPage({
     return CURRICULUM_DOCS.find((d) => d.moduleId === '01_foundation') || CURRICULUM_DOCS[0]
   }, [recentlyViewed])
 
-  const continueModule = modulesWithProgress.find((m) => m.id === continueDoc?.moduleId) || null
-
   const avgScore =
     quizAttempts.length > 0
       ? Math.round(quizAttempts.reduce((sum, a) => sum + a.percent, 0) / quizAttempts.length)
       : null
 
-  const greetingName = profile?.name && profile.name !== 'Learner' ? `, ${profile.name}` : ''
+  const greetingSuffix =
+    profile?.name && profile.name !== 'Learner' ? ` · Welcome back, ${profile.name}` : ''
+
+  const continueUrl = continueDoc
+    ? continueDoc.moduleId && continueDoc.moduleId !== '00_general'
+      ? `/docs?module=${encodeURIComponent(continueDoc.moduleId)}&file=${encodeURIComponent(continueDoc.path)}`
+      : `/docs?file=${encodeURIComponent(continueDoc.path)}`
+    : '/docs?module=01_foundation'
+
+  const highlights = [
+    {
+      title: recentlyViewed.length > 0 ? `Resume: ${continueDoc.title}` : 'Start with Foundations',
+      description:
+        recentlyViewed.length > 0
+          ? 'Pick up right where you left off in the documentation reader and keep your momentum going.'
+          : 'Begin with Linux, Git internals, SQLite, Docker, and cloud fundamentals before branching into specialized tracks.',
+      to: continueUrl,
+      Icon: Compass,
+      iconStyle: 'bg-[#FBF6EC] text-[#A9792B] ring-[#CE973E]/40',
+    },
+    {
+      title: nextQuiz ? `Next check: ${nextQuiz.title}` : 'Practice assessments',
+      description: `${pendingAssessmentsCount} assessment${pendingAssessmentsCount === 1 ? '' : 's'} remaining across the curriculum with instant explanations after every submission.`,
+      to: nextQuiz ? `/assessments?module=${nextQuiz.moduleId}&quiz=${nextQuiz.id}` : '/assessments',
+      Icon: ClipboardCheck,
+      iconStyle: 'bg-gray-100 text-[#111827] ring-gray-300',
+    },
+    {
+      title: 'Track your mastery locally',
+      description: `${completedDocsCount} of ${totalDocs} guides completed (${overallPercent}%). ${activityLog.length} recent learning events logged privately in your browser.`,
+      to: '/progress',
+      Icon: Activity,
+      iconStyle: 'bg-gray-100 text-[#111827] ring-gray-300',
+    },
+    {
+      title: 'Open technical curriculum',
+      description:
+        'Browse 179 hands-on guides with formatted code blocks, chapter search, reading progress tracking, and direct links to the source repository.',
+      to: '/docs',
+      Icon: Code2,
+      iconStyle: 'bg-[#FBF6EC] text-[#A9792B] ring-[#CE973E]/40',
+    },
+  ]
 
   return (
-    <div className="space-y-20 lg:space-y-24">
-      {/* Left-aligned GitBook editorial hero */}
-      <section className="max-w-2xl">
-        <p className="eyebrow">DataMonk Learning Hub</p>
-        <h2 className="mt-3 text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-[#111111] sm:text-[48px]">
-          Build real engineering skills{greetingName}
-        </h2>
-        <p className="mt-5 max-w-[540px] text-[16px] leading-[1.6] text-[#525252]">
-          {LEARNING_MODULES.length} structured modules and {totalDocs} technical guides covering Linux, Python, data engineering, generative AI, security, and DevOps — paired with timed assessments.
-        </p>
-
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          {continueDoc && (
-            <Link
-              to={
-                continueDoc.moduleId && continueDoc.moduleId !== '00_general'
-                  ? `/docs?module=${encodeURIComponent(continueDoc.moduleId)}&file=${encodeURIComponent(continueDoc.path)}`
-                  : `/docs?file=${encodeURIComponent(continueDoc.path)}`
-              }
-              className="inline-flex h-10 items-center rounded-full bg-[#111111] px-5 text-[13.5px] font-medium text-white transition hover:bg-[#2A2A2A]"
-            >
-              {recentlyViewed.length > 0 ? `Resume: ${continueDoc.title}` : 'Start with Foundations'}
-            </Link>
+    <div className="w-full">
+      {/* 1. Hero Section — Pure white surface + gold headline highlight + bespoke isometric banner */}
+      <section className="w-full bg-white pt-8 sm:pt-12">
+        <div className="mx-auto max-w-5xl px-5 text-center sm:px-8">
+          {greetingSuffix && (
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-[#A9792B]">
+              DataMonk Learning Hub{greetingSuffix}
+            </p>
           )}
-          <Link
-            to="/assessments"
-            className="inline-flex h-10 items-center rounded-full bg-[#F4F4F2] px-5 text-[13.5px] font-medium text-[#111111] transition hover:bg-[#EAEAE6]"
-          >
-            Browse assessments
-          </Link>
-        </div>
-      </section>
 
-      {/* Quiet Progress Overview Strip */}
-      <section className="border-y border-[#EFEFEC] py-8">
-        <div className="mb-6 grid grid-cols-2 gap-y-5 sm:grid-cols-4 tabular-nums">
-          <div>
-            <p className="text-[12px] text-[#787875]">Overall progress</p>
-            <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-[#111111]">
-              {overallPercent}%
-            </p>
-            <p className="mt-0.5 text-[12px] text-[#787875]">
-              {completedDocsCount} of {totalDocs} guides
-            </p>
-          </div>
-          <div>
-            <p className="text-[12px] text-[#787875]">Modules completed</p>
-            <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-[#111111]">
-              {completedModulesCount}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[#787875]">
-              out of {LEARNING_MODULES.length} tracks
-            </p>
-          </div>
-          <div>
-            <p className="text-[12px] text-[#787875]">Pending assessments</p>
-            <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-[#111111]">
-              {pendingAssessmentsCount}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[#787875]">
-              {quizAttempts.length} submitted
-            </p>
-          </div>
-          <div>
-            <p className="text-[12px] text-[#787875]">Average score</p>
-            <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-[#111111]">
-              {avgScore !== null ? `${avgScore}%` : '—'}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[#787875]">
-              {avgScore !== null ? (avgScore >= 75 ? 'On track (75%+)' : 'Below threshold') : 'No attempts yet'}
-            </p>
-          </div>
-        </div>
+          <h1 className="text-4xl font-medium leading-[1.12] tracking-tight text-gray-800 sm:text-5xl lg:text-[58px]">
+            Your Path in{' '}
+            <span className="text-[#A9792B]">Data, AI &amp; Engineering</span>
+            <span className="mt-1 block">Starts Here</span>
+          </h1>
 
-        <CurriculumStrip
-          completedPaths={completedPaths}
-          activeModuleId={continueModule?.id || null}
-        />
-      </section>
-
-      {/* Centered GitBook-style numbered blocks — NO IMAGES, pure typography */}
-      <section>
-        <div className="mx-auto max-w-xl text-center">
-          <p className="eyebrow">Curriculum</p>
-          <h3 className="mt-2.5 text-[30px] font-semibold leading-[1.18] tracking-[-0.025em] text-[#111111] sm:text-[36px]">
-            Structured learning tracks
-          </h3>
-          <p className="mt-3 text-[15px] leading-[1.6] text-[#525252]">
-            Read through each chapter at your own pace, run the commands locally, and verify what you learned with short timed checks.
+          <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-gray-500 sm:text-lg">
+            A structured, hands-on curriculum covering Linux, Python, data pipelines, DevOps, security, and generative AI.
           </p>
+
+          <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <Link to="/paths" className="odin-btn odin-btn-secondary w-full px-7 py-3 text-base sm:w-auto">
+              View Full Curriculum
+            </Link>
+            <Link
+              to={continueUrl}
+              className="odin-btn odin-btn-primary w-full px-7 py-3 text-base sm:w-auto"
+            >
+              {recentlyViewed.length > 0 ? 'Resume Learning' : 'Start Foundations'}
+            </Link>
+          </div>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {modulesWithProgress.slice(0, 6).map((mod) => (
-            <Link
-              key={mod.id}
-              to={`/docs?module=${mod.id}`}
-              className="gb-card gb-card-hover flex min-h-[240px] flex-col justify-between p-7"
-            >
-              <div className="flex items-center justify-between">
-                <span className="tabular-nums text-[13px] font-semibold text-[#D95D24]">
-                  {mod.number}
-                </span>
-                <span className="tabular-nums text-[12px] text-[#787875]">
-                  {mod.done}/{mod.docCount} docs
-                </span>
-              </div>
+        {/* Full-width DataMonk isometric illustration flush against the bottom of the white hero */}
+        <div className="mx-auto mt-3 max-w-[1280px] px-2 sm:mt-4 sm:px-6">
+          <img
+            src="/hero-banner.png"
+            alt="DataMonk learning journey from coding laptop to databases, cloud servers, and neural networks"
+            className="mx-auto block h-auto w-full object-contain mix-blend-multiply"
+          />
+        </div>
+      </section>
 
-              <div className="pt-12">
-                <h4 className="text-[19px] font-semibold tracking-[-0.015em] text-[#111111]">
-                  {mod.title}
-                </h4>
-                <p className="mt-2 text-[14px] leading-[1.58] text-[#525252]">
-                  {mod.description}
+      {/* 2. How It Works — Soft #F9FAFB band, 3 flat borderless columns */}
+      <section className="w-full border-t border-gray-200/60 bg-[#F9FAFB] py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="mx-auto max-w-3xl text-center">
+            <h2 className="text-3xl font-medium tracking-tight text-gray-800">
+              How it works
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-gray-600 sm:text-lg">
+              Skip scattered tutorials and guesswork. Move cleanly through curated technical docs, build real projects locally, and verify every concept as you go.
+            </p>
+          </div>
+
+          <div className="mx-auto mt-14 grid max-w-5xl grid-cols-1 gap-10 text-center md:grid-cols-3 md:gap-8">
+            {HOW_IT_WORKS.map(({ title, description, Icon, ring }) => (
+              <div key={title} className="flex flex-col items-center px-2">
+                <div
+                  className={`flex h-28 w-28 items-center justify-center rounded-full border-2 shadow-xs sm:h-32 sm:w-32 ${ring}`}
+                >
+                  <Icon className="h-12 w-12 sm:h-14 sm:w-14" strokeWidth={1.5} />
+                </div>
+                <h3 className="mt-7 text-xl font-medium text-gray-800">{title}</h3>
+                <p className="mt-3 max-w-xs text-sm leading-relaxed text-gray-600 sm:text-[15px]">
+                  {description}
                 </p>
               </div>
-            </Link>
-          ))}
-        </div>
-
-        <div className="mt-8 text-center">
-          <Link
-            to="/paths"
-            className="inline-flex h-9 items-center rounded-full bg-[#F4F4F2] px-5 text-[13px] font-medium text-[#111111] transition hover:bg-[#EAEAE6]"
-          >
-            View all {LEARNING_MODULES.length} modules
-          </Link>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Text-first Activity & Upcoming Assessments split */}
-      <section className="grid grid-cols-1 gap-12 border-t border-[#EFEFEC] pt-14 lg:grid-cols-2">
-        <div className="space-y-10">
-          <div>
-            <p className="eyebrow">This week</p>
-            <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em] text-[#111111]">
-              Learning activity
-            </h3>
-            <div className="mt-5">
-              <WeeklyActivityChart activityLog={activityLog} />
-            </div>
+      {/* 3. What You'll Explore — #F3F4F6 band, crisp 3x3 grid of all 9 DataMonk Path cards */}
+      <section className="w-full bg-[#F3F4F6] py-16 sm:py-20">
+        <div className="mx-auto max-w-5xl px-5 sm:px-8">
+          <h2 className="text-center text-3xl font-medium tracking-tight text-gray-800">
+            What you&apos;ll explore
+          </h2>
+
+          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {modulesWithProgress.map((mod) => (
+              <Link
+                key={mod.id}
+                to={`/docs?module=${mod.id}`}
+                className="group flex flex-col items-center rounded-lg border border-gray-200/80 bg-white px-6 py-8 text-center shadow-sm transition-shadow hover:shadow-md"
+              >
+                <PathBadge moduleId={mod.id} size={108} />
+                <h3 className="mt-5 text-lg font-semibold text-gray-800 transition-colors group-hover:text-[#A9792B]">
+                  {mod.title}
+                </h3>
+                <p className="mt-1 text-xs font-medium text-gray-500 tabular-nums">
+                  {mod.docCount} Guides · {mod.estimatedHours}
+                </p>
+
+                {mod.done > 0 && (
+                  <div className="mt-4 w-full max-w-[160px]">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                      <div
+                        className="h-full rounded-full bg-[#111827] transition-all duration-300"
+                        style={{ width: `${mod.pct}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </Link>
+            ))}
           </div>
 
-          <div>
-            <p className="eyebrow">History</p>
-            <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em] text-[#111111]">
-              Recent updates
-            </h3>
-
-            {activityLog.length > 0 || recentlyViewed.length > 0 ? (
-              <ul className="mt-4 divide-y divide-[#EFEFEC] border-t border-[#EFEFEC]">
-                {activityLog.length > 0
-                  ? activityLog.slice(0, 5).map((entry) => (
-                      <li key={entry.id} className="flex items-baseline justify-between gap-4 py-3.5">
-                        <p className="min-w-0 truncate text-[14px] text-[#525252]">
-                          <span className="font-medium text-[#111111]">
-                            {ACTIVITY_VERB[entry.type] || 'Updated'}
-                          </span>{' '}
-                          {entry.title}
-                        </p>
-                        <span className="shrink-0 tabular-nums text-[12px] text-[#787875]">
-                          {formatRelativeTime(entry.timestamp)}
-                        </span>
-                      </li>
-                    ))
-                  : recentlyViewed.slice(0, 5).map((item) => (
-                      <li key={item.path} className="flex items-baseline justify-between gap-4 py-3.5">
-                        <Link
-                          to={`/docs?module=${encodeURIComponent(item.moduleId)}&file=${encodeURIComponent(item.path)}`}
-                          className="min-w-0 truncate text-[14px] font-medium text-[#111111] hover:text-[#D95D24]"
-                        >
-                          {item.title}
-                        </Link>
-                        <span className="shrink-0 tabular-nums text-[12px] text-[#787875]">
-                          {formatRelativeTime(item.viewedAt)}
-                        </span>
-                      </li>
-                    ))}
-              </ul>
-            ) : (
-              <p className="mt-4 border-t border-[#EFEFEC] pt-4 text-[14px] text-[#787875]">
-                Completed chapters, saved guides, and quiz scores appear here as you study.
-              </p>
-            )}
+          <div className="mt-12 text-center">
+            <Link to="/paths" className="odin-btn odin-btn-secondary px-8 py-3 text-base">
+              Explore curriculum
+            </Link>
           </div>
         </div>
+      </section>
 
-        <div>
-          <p className="eyebrow">Practice</p>
-          <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em] text-[#111111]">
-            Upcoming assessments
-          </h3>
-          <p className="mt-2 text-[14px] text-[#525252]">
-            Timed multiple-choice checks to reinforce each topic before moving on.
-          </p>
+      {/* 4. Built for Mastery — White to gray-100 gradient with stats + open 2x2 editorial grid */}
+      <section className="w-full bg-gradient-to-b from-white to-[#F3F4F6] py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <h2 className="text-center text-3xl font-medium tracking-tight text-gray-800">
+            Built for hands-on mastery
+          </h2>
 
-          {upcomingAssessments.length > 0 ? (
-            <div className="mt-6 space-y-3">
-              {upcomingAssessments.map((quiz, idx) => {
-                const meta = getAssessmentMeta(quiz)
-                const mod = LEARNING_MODULES.find((m) => m.id === quiz.moduleId)
-                return (
-                  <Link
-                    key={quiz.id}
-                    to={`/assessments?module=${quiz.moduleId}&quiz=${quiz.id}`}
-                    className="gb-card gb-card-hover block p-5"
-                  >
-                    <div className="flex items-center justify-between text-[12px]">
-                      <span className="tabular-nums font-semibold text-[#D95D24]">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span className="tabular-nums text-[#787875]">
-                        {meta.questionCount} questions · {meta.estimatedMinutes} min
-                      </span>
-                    </div>
-                    <h4 className="mt-3 text-[16px] font-semibold text-[#111111]">
-                      {quiz.title}
-                    </h4>
-                    <p className="mt-1 text-[13px] text-[#525252]">
-                      {mod ? `${mod.number} ${mod.title}` : quiz.moduleId} · {meta.difficulty}
-                    </p>
-                  </Link>
-                )
-              })}
+          {/* Quiet live stats row */}
+          <div className="mx-auto mt-10 grid max-w-3xl grid-cols-2 gap-6 rounded-lg border border-gray-200/80 bg-white px-6 py-6 text-center shadow-sm sm:grid-cols-4 tabular-nums">
+            <div>
+              <p className="text-2xl font-semibold text-[#111827] sm:text-3xl">{overallPercent}%</p>
+              <p className="mt-1 text-xs font-medium text-gray-500">Overall progress</p>
             </div>
-          ) : (
-            <p className="mt-6 border-t border-[#EFEFEC] pt-4 text-[14px] text-[#787875]">
-              All core assessments attempted.
-            </p>
-          )}
+            <div>
+              <p className="text-2xl font-semibold text-[#111827] sm:text-3xl">
+                {LEARNING_MODULES.length}
+              </p>
+              <p className="mt-1 text-xs font-medium text-gray-500">Learning paths</p>
+            </div>
+            <div>
+              <p className="text-2xl font-semibold text-[#111827] sm:text-3xl">{totalDocs}</p>
+              <p className="mt-1 text-xs font-medium text-gray-500">Technical guides</p>
+            </div>
+            <div>
+              <p className="text-2xl font-semibold text-[#A9792B] sm:text-3xl">
+                {avgScore !== null ? `${avgScore}%` : '—'}
+              </p>
+              <p className="mt-1 text-xs font-medium text-gray-500">Avg. score</p>
+            </div>
+          </div>
+
+          {/* Open 2x2 editorial highlights (matching Odin's airy Success Stories layout) */}
+          <div className="mx-auto mt-14 grid max-w-5xl grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2">
+            {highlights.map(({ title, description, to, Icon, iconStyle }) => (
+              <div key={title} className="flex items-start gap-5">
+                <div
+                  className={`mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-full ring-1 ${iconStyle}`}
+                >
+                  <Icon className="h-5 w-5" strokeWidth={1.75} />
+                </div>
+                <div className="min-w-0">
+                  <Link
+                    to={to}
+                    className="text-base font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-[#111827]"
+                  >
+                    {title}
+                  </Link>
+                  <p className="mt-2 text-[15px] leading-relaxed text-gray-600">
+                    {description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-12 text-center">
+            <Link
+              to="/progress"
+              className="text-base font-medium text-gray-700 underline decoration-gray-400 underline-offset-4 transition-colors hover:text-[#111827] hover:decoration-[#111827]"
+            >
+              View detailed progress
+            </Link>
+          </div>
         </div>
       </section>
     </div>
